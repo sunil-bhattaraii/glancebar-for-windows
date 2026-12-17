@@ -2,7 +2,7 @@
 // @id              glancebar-for-windows
 // @name            Glancebar for Windows
 // @description     A glanceable Windows status bar and activity overlay with a clickable media card.
-// @version         1.1.1
+// @version         1.0.0
 // @author          Linus
 // @github          https://github.com/sunil-bhattaraii
 // @include         windhawk.exe
