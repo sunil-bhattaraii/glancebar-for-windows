@@ -3856,7 +3856,7 @@ void OpenRelevantApp() {
             EnsureBrushes(settings, state);
             settingsOpacity_ = opacity;
 
-            const float hoverScale = hover || pinned ? 1.025f : 1.0f;
+            const float hoverScale = pinned ? 1.025f : 1.0f;
             const float scale = hoverScale;
 
             const float top = kRenderPadY + nudge;
