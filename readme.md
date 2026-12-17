@@ -2,7 +2,7 @@ This is a fork of *Dynamic Island for Windows* mod in which i modified the origi
 
 The main features are:
 - shows wifi signal, and battery percentage
-- shows a wave animation when music is playing; clicking it toggles the music card, which closes when the pointer leaves it; Expand on hover shows the card only while hovering over the waveform
+- shows a wave animation when music is playing; clicking it toggles the music card; hover expansion remains available even when auto-close on mouse out is disabled
 - fades the pill/card opacity to 90% on hover by default, configurable to Default (no change), 80%, 90%, or 100%; fade speed follows the Animation speed setting
 - keeps Wi-Fi, time, battery, and waveform together in their original compact grouping inside the expanded music card
 - clicking Wi-Fi, time, or battery opens Action Center; double-clicking those areas opens Notification Center

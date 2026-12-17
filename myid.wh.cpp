@@ -54,10 +54,10 @@ The Dynamic Island shows a compact status strip and expands into context-aware e
 
 - **Wi-Fi, time, or battery click:** Opens the native Windows **Action Center** (`Win+A`); double click opens **Notification Center** (`Win+N`).
 - **Middle click:** Toggles the default audio device mute.
-- **Music card:** Click the waveform to toggle it. The card closes when the pointer leaves it. Media playback buttons keep their usual controls. When `Expand on hover` is enabled, hovering over the waveform shows the card.
+- **Music card:** Click the waveform to toggle it. `Auto-close media card on mouse out` is enabled by default; disable it to keep the card open until you click the waveform again. Media playback buttons keep their usual controls. `Expand on hover` can also show the card while hovering over the waveform, regardless of the auto-close setting.
 - **Hover transparency:** The pill/card fades to 90% opacity while hovered by default. Choose `Default` to keep the configured opacity, or select 80%, 90%, or 100% in Mod Settings. Fade timing follows `Animation speed`.
 - **Right-Click Menu:** Right-click the island to access Theme presets, Transparency settings, and to pin the island open.
-- **Windhawk Settings:** Visit the Mod Settings tab to change the island's Position, Size Scale, Animation Speed, Double-click delay, hover transparency, and toggle specific modules. You can also perfectly align the island using the `Offset X` and `Offset Y` settings, and select exactly which monitor the island should appear on (including a "Follow Mouse" mode).
+- **Windhawk Settings:** Visit the Mod Settings tab to change the island's Position, Size Scale, Animation Speed, Double-click delay, hover transparency, media-card auto-close behavior, and toggle specific modules. You can also perfectly align the island using the `Offset X` and `Offset Y` settings, and select exactly which monitor the island should appear on (including a "Follow Mouse" mode).
 - **Notifications:** To use the notification module, you need to add `explorer.exe` to the process inclusion list in the Advanced tab of the mod settings and restart the mod.
 
 ---
@@ -152,7 +152,10 @@ This fork keeps the original experience but changes how clicks are handled and a
     $description: Keeps the island above all other windows. Turn this off if it blocks other apps.
   - ExpandOnHover: false
     $name: Expand on hover
-    $description: Show the music card when hovering over the music waveform.
+    $description: Show the music card when hovering over the waveform.
+  - AutoCloseMediaCardOnMouseOut: true
+    $name: Auto-close media card on mouse out
+    $description: Close the music card when the pointer leaves it. When disabled, the card stays open after hover expansion or waveform clicks.
   - HoverTransparency: '90'
     $name: Hover transparency
     $description: Set the pill opacity while hovered. Choose Default to keep its configured opacity. Fade timing follows Animation speed.
@@ -393,6 +396,7 @@ namespace
         bool unhideOnHover = true;
         bool alwaysOnTop = true;
         bool expandOnHover = true;
+        bool autoCloseMediaCardOnMouseOut = true;
         int hoverOpacity = 90;
         int doubleClickDelay = 75;
         bool autoDpiScale = true;
@@ -806,6 +810,8 @@ namespace
         next.alwaysOnTop = Wh_GetIntSetting(L"Appearance.AlwaysOnTop") != 0;
         const int localExpandOnHover = Wh_GetIntValue(L"ExpandOnHoverOverride", -1);
         next.expandOnHover = localExpandOnHover >= 0 ? (localExpandOnHover != 0) : (Wh_GetIntSetting(L"Appearance.ExpandOnHover") != 0);
+        next.autoCloseMediaCardOnMouseOut =
+            Wh_GetIntSetting(L"Appearance.AutoCloseMediaCardOnMouseOut") != 0;
         const std::wstring hoverTransparency = GetStringSettingCopy(L"Appearance.HoverTransparency");
         if (EqualsNoCase(hoverTransparency, L"default"))
         {
@@ -7131,16 +7137,23 @@ void OpenRelevantApp() {
                 HitTestIsland(hwnd, clientCursor.x, clientCursor.y) == IslandClickZone::Waveform;
             bool needsRender = false;
             bool hoverMusicLatched = g_waveHoverExpanded.load();
-            if (!g_settings.expandOnHover)
-                g_waveHoverSuppressed = false;
-            if (!hover)
+            const bool expandOnWaveHover = g_settings.expandOnHover;
+            if (!expandOnWaveHover)
             {
                 hoverMusicLatched = false;
                 g_waveHoverSuppressed = false;
-                if (g_musicCardExpanded.exchange(false))
+            }
+            if (!hover)
+            {
+                if (!g_settings.autoCloseMediaCardOnMouseOut && hoverMusicLatched)
+                    g_musicCardExpanded = true;
+                hoverMusicLatched = false;
+                g_waveHoverSuppressed = false;
+                if (g_settings.autoCloseMediaCardOnMouseOut &&
+                    g_musicCardExpanded.exchange(false))
                     needsRender = true;
             }
-            else if (pointerOnWave && !g_waveHoverSuppressed.load())
+            else if (expandOnWaveHover && pointerOnWave && !g_waveHoverSuppressed.load())
                 hoverMusicLatched = true;
             g_waveHoverExpanded = hoverMusicLatched;
 
