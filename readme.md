@@ -3,6 +3,9 @@
 A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery glanceable while the Windows taskbar is hidden. It is based on the original Dynamic Island for Windows mod and has customized status-bar behavior and settings.
 
 ## Status bar and media card
+<img width="175" height="62" alt="image" src="https://github.com/user-attachments/assets/9f90ca8f-662c-4a15-809f-5241c8954ec4" />
+<img width="206" height="60" alt="image" src="https://github.com/user-attachments/assets/b1607055-adcb-4754-955d-a4e86b6304aa" />
+<img width="397" height="238" alt="image" src="https://github.com/user-attachments/assets/0cfa4e60-5f1d-4f69-a4d8-ab675fe2fa55" />
 
 - The compact status bar shows Wi-Fi, time, and battery information. When media is playing, it also shows a waveform.
 - Click Wi-Fi, time, or battery to open Action Center. Double-click one of those status areas to open Notification Center. A single click waits for the configured double-click delay; the default is 75 ms.
