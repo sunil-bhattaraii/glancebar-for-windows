@@ -604,6 +604,7 @@ namespace
     std::atomic<bool> g_waveHoverExpanded = false;
     std::atomic<bool> g_waveHoverSuppressed = false;
     std::atomic<int> g_pressedMediaButton = -1;
+    std::atomic<int> g_hoveredMediaButton = -1;
     std::atomic<bool> g_dragCandidate = false;
     std::atomic<bool> g_isDragging = false;
     std::atomic<bool> g_ignoreNextButtonUp = false; // set by WM_LBUTTONDBLCLK
@@ -1221,11 +1222,23 @@ namespace
 
         if (best && best->count > 0)
         {
-            pixels.sampledAccent = D2D1::ColorF(
-                Clamp((best->r / static_cast<float>(best->count)) / 255.0f, 0.14f, 1.0f),
-                Clamp((best->g / static_cast<float>(best->count)) / 255.0f, 0.14f, 1.0f),
-                Clamp((best->b / static_cast<float>(best->count)) / 255.0f, 0.14f, 1.0f),
-                1.0f);
+            float red = (best->r / static_cast<float>(best->count)) / 255.0f;
+            float green = (best->g / static_cast<float>(best->count)) / 255.0f;
+            float blue = (best->b / static_cast<float>(best->count)) / 255.0f;
+            const float maxChannel = std::max({red, green, blue});
+            constexpr float minAccentBrightness = 0.72f;
+            if (maxChannel > 0.0f)
+            {
+                if (maxChannel < minAccentBrightness)
+                {
+                    const float brighten = minAccentBrightness / maxChannel;
+                    red *= brighten;
+                    green *= brighten;
+                    blue *= brighten;
+                }
+
+                pixels.sampledAccent = D2D1::ColorF(red, green, blue, 1.0f);
+            }
         }
 
         pixels.generation = ++g_artGenerationCounter;
@@ -5518,6 +5531,7 @@ void OpenRelevantApp() {
         {
             int buttonCmd = (kind == 0) ? 0 : ((kind == 1 || kind == 2) ? 1 : 2);
             bool isPressed = (g_pressedMediaButton.load() == buttonCmd);
+            bool isHovered = (g_hoveredMediaButton.load() == buttonCmd);
 
             if (isPressed)
             {
@@ -5525,9 +5539,13 @@ void OpenRelevantApp() {
             }
 
             ComPtr<ID2D1SolidColorBrush> bg;
-            target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, primary ? (isPressed ? 0.16f : 0.080f) : (isPressed ? 0.10f : 0.040f)), &bg);
+            const float bgOpacity = primary
+                                        ? (isPressed ? 0.16f : isHovered ? 0.20f : 0.080f)
+                                        : (isPressed ? 0.10f : isHovered ? 0.14f : 0.040f);
+            target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, bgOpacity), &bg);
             target_->FillEllipse(D2D1::Ellipse(center, radius, radius), bg.Get());
-            accentBrush_->SetOpacity(primary ? (isPressed ? 1.0f : 0.88f) : (isPressed ? 0.80f : 0.62f));
+            accentBrush_->SetOpacity(primary ? (isPressed || isHovered ? 1.0f : 0.88f)
+                                             : (isPressed ? 0.80f : isHovered ? 0.88f : 0.62f));
 
             if (kind == 1)
             { // pause
@@ -7149,9 +7167,30 @@ void OpenRelevantApp() {
             const bool hover = PtInRect(&windowRect, cursor) != FALSE;
             POINT clientCursor = cursor;
             ScreenToClient(hwnd, &clientCursor);
-            const bool pointerOnWave = hover &&
-                HitTestIsland(hwnd, clientCursor.x, clientCursor.y) == IslandClickZone::Waveform;
+            const IslandClickZone pointerZone = hover
+                ? HitTestIsland(hwnd, clientCursor.x, clientCursor.y)
+                : IslandClickZone::None;
+            const bool pointerOnWave = pointerZone == IslandClickZone::Waveform;
             bool needsRender = false;
+            int hoveredMediaButton = -1;
+            if (hover && primary.kind == IslandKind::Idle && snapshot.media.available &&
+                pointerZone == IslandClickZone::MediaButton)
+            {
+                RECT clientRect = {};
+                GetClientRect(hwnd, &clientRect);
+                const float clientWidth = static_cast<float>(clientRect.right - clientRect.left);
+                const float unscaledX =
+                    (clientCursor.x - clientWidth * 0.5f) / g_settings.sizeScale;
+                if (unscaledX > -84.0f && unscaledX < -44.0f)
+                    hoveredMediaButton = 0;
+                else if (unscaledX > -24.0f && unscaledX < 24.0f)
+                    hoveredMediaButton = 1;
+                else if (unscaledX > 44.0f && unscaledX < 84.0f)
+                    hoveredMediaButton = 2;
+            }
+            if (g_hoveredMediaButton.exchange(hoveredMediaButton) != hoveredMediaButton)
+                needsRender = true;
+
             bool hoverMusicLatched = g_waveHoverExpanded.load();
             const bool expandOnWaveHover = g_settings.expandOnHover;
             if (!expandOnWaveHover)
