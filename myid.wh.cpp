@@ -1,10 +1,10 @@
 // ==WindhawkMod==
 // @id              dynamic-island-for-windows-customized-fork
 // @name            Dynamic Island for Windows - Customized - Fork
-// @description     A living, breathing pill overlay inspired by iPhone's Dynamic Island. Reacts to media, downloads, clipboard, battery, and more.
+// @description     A glanceable Windows status bar and activity overlay with a clickable media card.
 // @version         1.1.1
 // @author          Linus
-// @github          https://github.com/devcode90
+// @github          https://github.com/sunil-bhattaraii
 // @include         windhawk.exe
 // @compilerOptions -lole32 -loleaut32 -lshcore -ld2d1 -ldwrite -ldwmapi -lgdi32 -luser32 -lshell32 -lruntimeobject -lwindowscodecs -lavrt -lsetupapi -lwinhttp -lpdh -lwlanapi
 // @license         MIT
@@ -12,79 +12,31 @@
 
 // ==WindhawkModReadme==
 /*
-# Dynamic Island for Windows - Customized
+# Dynamic Island for Windows - Customized Fork
 
-> **This is a customized / forked version of the original
-> [Dynamic Island for Windows](https://github.com/devcode90/Dynamic-Island-for-Windows)
-> by [devcode90 (Linus)](https://github.com/devcode90).**
-> It builds on the original mod and adds extra input shortcuts and settings.
-> See the "Customizations in This Fork" section below for what's different.
+A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery glanceable while the Windows taskbar is hidden. It is based on the original Dynamic Island for Windows mod and has customized status-bar behavior and settings.
 
-A fluid, living overlay inspired by Apple's Dynamic Island, bringing a beautiful, highly-responsive UI to your Windows desktop. Built natively with hardware-accelerated Direct2D rendering for a buttery-smooth 60 FPS experience.
+## Status bar and media card
 
-![Dynamic Island Preview](https://raw.githubusercontent.com/devcode90/Dynamic-Island-for-Windows/main/previews/Full-preview.png)
+- The compact status bar shows Wi-Fi, time, and battery information. When media is playing, it also shows a waveform.
+- Click Wi-Fi, time, or battery to open Action Center. Double-click one of those status areas to open Notification Center. A single click waits for the configured double-click delay; the default is 75 ms.
+- Click the waveform to toggle the expanded media card. The card shows album art, track and artist information, a timeline, and playback controls. The waveform stays in the card header; there is no duplicate waveform beside the track information.
+- `Auto-close media card on mouse out` is enabled by default. When disabled, the card stays open after it expands, until the waveform is clicked to toggle it. `Expand on hover` is optional, off by default, and works independently of the auto-close setting.
+- Middle-click the island to mute or unmute the default audio device.
 
----
+## Appearance and settings
 
-## 🚀 Modules & Dashboards
+- Hover transparency defaults to 90%. Choose `Default` to keep the configured opacity, or choose 80%, 90%, or 100%. The pill and card fade on hover, and media-button hover feedback fades in and out using `Animation speed`.
+- In Auto accent mode, the accent is sampled from album art and dark samples are brightened while preserving their hue.
+- Right-click the island for theme presets, transparency controls, and the pin option.
+- Mod Settings include position, target monitor, offsets, size and DPI scaling, auto-hide behavior, animation speed, double-click delay, hover behavior, colors, and module toggles.
+- The island can be dragged to reposition it. Position and monitor options are also available in Mod Settings.
 
-The Dynamic Island shows a compact status strip and expands into context-aware event cards.
+## Other features
 
-| Module | Description | Preview |
-| :--- | :--- | :--- |
-| **Media Player** | Shows live album art, track details, audio waveforms, and full playback controls. | ![Media](https://raw.githubusercontent.com/devcode90/Dynamic-Island-for-Windows/main/previews/media.png) |
-| **Weather** | Real-time weather stats powered by wttr.in, including wind speed, humidity, and "feels like" temperature. | ![Weather](https://raw.githubusercontent.com/devcode90/Dynamic-Island-for-Windows/main/previews/weather.png) |
-| **Game Overlay** | Real-time FPS, CPU, GPU, and RAM utilization overlays tailored for gamers. | ![Gamebar](https://raw.githubusercontent.com/devcode90/Dynamic-Island-for-Windows/main/previews/gamebar.png) |
-| **Status View** | A compact view of Wi-Fi, time, and battery status. |
-| **Camera Privacy** | Shows a green dot when an app is actively using your webcam. | ![Camera](https://raw.githubusercontent.com/devcode90/Dynamic-Island-for-Windows/main/previews/camera-detected.png) |
-| **Mic Privacy** | Shows an orange dot when an app is actively using your microphone. | ![Mic](https://raw.githubusercontent.com/devcode90/Dynamic-Island-for-Windows/main/previews/mic-detected.png) |
-
----
-
-## ✨ Core Features
-
-- **Hardware Privacy Indicators:** A pulsing orange dot appears when your microphone is active, and a green dot when your camera is in use. Rate-limited polling ensures absolutely no CPU drain.
-- **High-Res Clipboard & Notifications:** Instantly see what you copied or your latest Windows notifications, featuring crisp, high-fidelity 64px app icons extracted directly from system executables.
-- **Dynamic Fluid Animations:** Fully smooth resizing and splitting when multiple events happen at once (e.g., media playing while you copy text or receive a notification).
-- **Customizable Aesthetics:** Switch between sleek OLED Black, Dark Gray, Midnight Blue, and Deep Purple themes from the right-click menu, or use the settings to dial in your exact hex colors.
-
----
-
-## ⚙️ Usage & Settings
-
-- **Wi-Fi, time, or battery click:** Opens the native Windows **Action Center** (`Win+A`); double click opens **Notification Center** (`Win+N`).
-- **Middle click:** Toggles the default audio device mute.
-- **Music card:** Click the waveform to toggle it. `Auto-close media card on mouse out` is enabled by default; disable it to keep the card open until you click the waveform again. Media playback buttons keep their usual controls. `Expand on hover` can also show the card while hovering over the waveform, regardless of the auto-close setting.
-- **Hover transparency:** The pill/card fades to 90% opacity while hovered by default. Choose `Default` to keep the configured opacity, or select 80%, 90%, or 100% in Mod Settings. Fade timing follows `Animation speed`.
-- **Right-Click Menu:** Right-click the island to access Theme presets, Transparency settings, and to pin the island open.
-- **Windhawk Settings:** Visit the Mod Settings tab to change the island's Position, Size Scale, Animation Speed, Double-click delay, hover transparency, media-card auto-close behavior, and toggle specific modules. You can also perfectly align the island using the `Offset X` and `Offset Y` settings, and select exactly which monitor the island should appear on (including a "Follow Mouse" mode).
-- **Notifications:** To use the notification module, you need to add `explorer.exe` to the process inclusion list in the Advanced tab of the mod settings and restart the mod.
-
----
-
-## 🎛️ Customizations in This Fork
-
-This fork keeps the original experience but changes how clicks are handled and adds a few new options:
-
-- **Status icon clicks:** Clicking Wi-Fi, time, or battery opens the Windows **Action Center** (`Win+A`); double clicking one opens **Notification Center** (`Win+N`).
-  - A single click is **deferred** until the double-click window expires, so a double-click is never mistaken for a single click.
-- **`Double-click delay (ms)` setting:** Choose how long the island waits for a possible second click (25 ms – 1000 ms). The fork defaults to 75 ms for faster single clicks.
-- **New `0.9x` Size scale option** for finer control over the island's size.
-
----
-
-## 📝 Feedback & Credits
-
-### Feedback / Support / Bug Reports
-- For issues specific to **this customized fork**, report them against this fork's repository.
-- For issues with the **original mod**, please use [Windhawk Mods Issues](https://github.com/ramensoftware/windhawk-mods/issues) or [dynamic-island-for-windows issues](https://github.com/devcode90/dynamic-island-for-windows/issues).
-- Clear descriptions, screenshots, or steps to reproduce help improve fixes and updates.
-- Suggestions for UI/UX or new integrations are always welcome.
-
-### Credits
-- **[devcode90 (Linus)](https://github.com/devcode90)**: Original author of [Dynamic Island for Windows](https://github.com/devcode90/Dynamic-Island-for-Windows), which this fork is based on.
-- **[ciizerr @GitHub](https://github.com/ciizerr)**: Improved the UI by refining layout alignment, fixing dashboard scaling, and enhancing weather module integration.
-
+- Activity cards can show media, clipboard changes, notifications, volume changes, low battery, progress, Caps Lock, and device changes.
+- Optional features include a game overlay with FPS and system metrics, a weather dashboard, and microphone/camera activity indicators.
+- To receive Windows notifications, add `explorer.exe` to the process inclusion list in the mod's Advanced settings and restart the mod.
 */
 // ==/WindhawkModReadme==
 
@@ -610,8 +562,8 @@ namespace
     std::atomic<bool> g_ignoreNextButtonUp = false; // set by WM_LBUTTONDBLCLK
     int g_pressedClickZone = -1;
     int g_lastClickZone = -1;
-    bool g_windowPlaced = false;                    // false until the island is placed once
-    bool g_forceHomePlacement = true;               // re-home after settings changes
+    bool g_windowPlaced = false;      // false until the island is placed once
+    bool g_forceHomePlacement = true; // re-home after settings changes
     POINT g_dragCandidateStart = {};
     int g_dragStartOffsetX = 0;
     int g_dragStartOffsetY = 0;
@@ -961,12 +913,12 @@ namespace
                 ? work.bottom - 40 - 18 + g_settings.offsetY
                 : work.top + 8 + 18 + g_settings.offsetY;
         constexpr int band = 8;
-        *horizontal = approxCenterX < workCenterX - band ? HAnchor::Left
+        *horizontal = approxCenterX < workCenterX - band   ? HAnchor::Left
                       : approxCenterX > workCenterX + band ? HAnchor::Right
-                                                            : HAnchor::Center;
-        *vertical = approxCenterY < workCenterY - band ? VAnchor::Top
+                                                           : HAnchor::Center;
+        *vertical = approxCenterY < workCenterY - band   ? VAnchor::Top
                     : approxCenterY > workCenterY + band ? VAnchor::Bottom
-                                                          : VAnchor::Center;
+                                                         : VAnchor::Center;
     }
 
     void PositionOverlayWindow(HWND hwnd, int width, int height)
@@ -4636,12 +4588,13 @@ void OpenRelevantApp() {
             HAnchor horizontalAnchor = HAnchor::Center;
             VAnchor verticalAnchor = VAnchor::Top;
             GetConfiguredExpansionAnchors(&horizontalAnchor, &verticalAnchor);
-            const float compactLeft = horizontalAnchor == HAnchor::Left ? rect.left
-                : horizontalAnchor == HAnchor::Right ? rect.right - compactWidth
-                : rect.left + ((rect.right - rect.left) - compactWidth) * 0.5f;
+            const float compactLeft = horizontalAnchor == HAnchor::Left    ? rect.left
+                                      : horizontalAnchor == HAnchor::Right ? rect.right - compactWidth
+                                                                           : rect.left + ((rect.right - rect.left) - compactWidth) * 0.5f;
             const float compactRight = compactLeft + compactWidth;
             const float headerTop = verticalAnchor == VAnchor::Bottom
-                ? rect.bottom - 36.0f : rect.top;
+                                        ? rect.bottom - 36.0f
+                                        : rect.top;
             const float cy = headerTop + 18.0f;
             const bool showWifi = state.system.wifiSignalPercent >= 0;
             ComPtr<ID2D1SolidColorBrush> divider;
@@ -4658,7 +4611,8 @@ void OpenRelevantApp() {
                 target_->FillRoundedRectangle(
                     D2D1::RoundedRect(D2D1::RectF(wifiDivider, headerTop + 8.0f,
                                                   wifiDivider + 1.5f, headerTop + 28.0f),
-                                      0.5f, 0.5f), divider.Get());
+                                      0.5f, 0.5f),
+                    divider.Get());
                 timeLeft = compactLeft + 51.0f;
                 timeRight = compactLeft + 93.0f;
                 timeDivider = compactLeft + 99.0f;
@@ -4684,7 +4638,8 @@ void OpenRelevantApp() {
             target_->FillRoundedRectangle(
                 D2D1::RoundedRect(D2D1::RectF(timeDivider, headerTop + 8.0f,
                                               timeDivider + 1.5f, headerTop + 28.0f),
-                                  0.5f, 0.5f), divider.Get());
+                                  0.5f, 0.5f),
+                divider.Get());
             const float batteryIconX = timeDivider + 11.0f;
             DrawBatteryIcon(D2D1::Point2F(batteryIconX, cy), 15.0f, 9.0f,
                             state.battery.percent);
@@ -4703,13 +4658,14 @@ void OpenRelevantApp() {
             target_->FillRoundedRectangle(
                 D2D1::RoundedRect(D2D1::RectF(batteryDivider, headerTop + 8.0f,
                                               batteryDivider + 1.5f, headerTop + 28.0f),
-                                  0.5f, 0.5f), divider.Get());
+                                  0.5f, 0.5f),
+                divider.Get());
             if (state.media.playing)
                 DrawWaveform(state, D2D1::RectF(waveLeft, cy - 9.0f, waveRight, cy + 9.0f));
 
             D2D1_RECT_F mediaRect = verticalAnchor == VAnchor::Bottom
-                ? D2D1::RectF(rect.left, rect.top, rect.right, rect.bottom - 34.0f)
-                : D2D1::RectF(rect.left, rect.top + 34.0f, rect.right, rect.bottom);
+                                        ? D2D1::RectF(rect.left, rect.top, rect.right, rect.bottom - 34.0f)
+                                        : D2D1::RectF(rect.left, rect.top + 34.0f, rect.right, rect.bottom);
             DrawMedia(state, mediaRect, now);
         }
 
@@ -5392,91 +5348,91 @@ void OpenRelevantApp() {
             {
                 target_->PushLayer(D2D1::LayerParameters(rect, mask.Get(), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), expandedAlpha, nullptr, D2D1_LAYER_OPTIONS_NONE), layer.Get());
 
-                    // Expanded Apple DI media: large square art on left, text center.
-                    const float artSize = 64.0f;
-                    D2D1_RECT_F artRect = D2D1::RectF(rect.left + 24.0f, rect.top + 20.0f,
-                                                      rect.left + 24.0f + artSize, rect.top + 20.0f + artSize);
-                    DrawAlbumArt(state.media, artRect, now, 16.0f, true);
+                // Expanded Apple DI media: large square art on left, text center.
+                const float artSize = 64.0f;
+                D2D1_RECT_F artRect = D2D1::RectF(rect.left + 24.0f, rect.top + 20.0f,
+                                                  rect.left + 24.0f + artSize, rect.top + 20.0f + artSize);
+                DrawAlbumArt(state.media, artRect, now, 16.0f, true);
 
-                    float shiftX = 0.0f;
-                    if (state.system.micActive && state.system.cameraActive)
-                    {
-                        shiftX = 30.0f;
-                    }
-                    else if (state.system.micActive || state.system.cameraActive)
-                    {
-                        shiftX = 16.0f;
-                    }
+                float shiftX = 0.0f;
+                if (state.system.micActive && state.system.cameraActive)
+                {
+                    shiftX = 30.0f;
+                }
+                else if (state.system.micActive || state.system.cameraActive)
+                {
+                    shiftX = 16.0f;
+                }
 
-                    const float textLeft = artRect.right + 18.0f;
-                    const float textRight = rect.right - 24.0f - shiftX;
+                const float textLeft = artRect.right + 18.0f;
+                const float textRight = rect.right - 24.0f - shiftX;
 
-                    // Title — bold, prominent.
-                    D2D1_RECT_F titleRect = D2D1::RectF(textLeft, rect.top + 34.0f, textRight, rect.top + 54.0f);
-                    DrawMarqueeText(state.media.title.empty() ? L"Unknown" : state.media.title,
-                                    titleRect, textFormat_.Get(), textBrush_.Get(), now, 42.0f);
+                // Title — bold, prominent.
+                D2D1_RECT_F titleRect = D2D1::RectF(textLeft, rect.top + 34.0f, textRight, rect.top + 54.0f);
+                DrawMarqueeText(state.media.title.empty() ? L"Unknown" : state.media.title,
+                                titleRect, textFormat_.Get(), textBrush_.Get(), now, 42.0f);
 
-                    // Artist — muted below title.
-                    D2D1_RECT_F artistRect = D2D1::RectF(textLeft, rect.top + 54.0f, textRight, rect.top + 74.0f);
-                    mutedBrush_->SetOpacity(0.55f);
-                    DrawMarqueeText(state.media.artist.empty() ? L"" : state.media.artist,
-                                    artistRect, smallTextFormat_.Get(), mutedBrush_.Get(), now, 30.0f);
-                    mutedBrush_->SetOpacity(0.50f);
+                // Artist — muted below title.
+                D2D1_RECT_F artistRect = D2D1::RectF(textLeft, rect.top + 54.0f, textRight, rect.top + 74.0f);
+                mutedBrush_->SetOpacity(0.55f);
+                DrawMarqueeText(state.media.artist.empty() ? L"" : state.media.artist,
+                                artistRect, smallTextFormat_.Get(), mutedBrush_.Get(), now, 30.0f);
+                mutedBrush_->SetOpacity(0.50f);
 
-                    // Timeline (Scrubber)
-                    const float scrubberY = rect.top + 114.0f;
-                    double currentPosition = state.media.positionTicks / 10000000.0;
-                    double duration = state.media.endTicks / 10000000.0;
-                    if (state.media.playing && state.media.lastUpdatedTicks > 0)
-                    {
-                        currentPosition += (GetTickCount64() - state.media.lastUpdatedTicks) / 1000.0;
-                    }
-                    currentPosition = std::max(0.0, std::min(currentPosition, duration));
+                // Timeline (Scrubber)
+                const float scrubberY = rect.top + 114.0f;
+                double currentPosition = state.media.positionTicks / 10000000.0;
+                double duration = state.media.endTicks / 10000000.0;
+                if (state.media.playing && state.media.lastUpdatedTicks > 0)
+                {
+                    currentPosition += (GetTickCount64() - state.media.lastUpdatedTicks) / 1000.0;
+                }
+                currentPosition = std::max(0.0, std::min(currentPosition, duration));
 
-                    auto FormatTime = [](double seconds) -> std::wstring
-                    {
-                        if (seconds <= 0.0 || _isnan(seconds))
-                            return L"0:00";
-                        int m = static_cast<int>(seconds) / 60;
-                        int s = static_cast<int>(seconds) % 60;
-                        wchar_t buf[16];
-                        swprintf_s(buf, L"%d:%02d", m, s);
-                        return buf;
-                    };
+                auto FormatTime = [](double seconds) -> std::wstring
+                {
+                    if (seconds <= 0.0 || _isnan(seconds))
+                        return L"0:00";
+                    int m = static_cast<int>(seconds) / 60;
+                    int s = static_cast<int>(seconds) % 60;
+                    wchar_t buf[16];
+                    swprintf_s(buf, L"%d:%02d", m, s);
+                    return buf;
+                };
 
-                    std::wstring elapsedStr = FormatTime(currentPosition);
-                    std::wstring remainStr = L"-" + FormatTime(duration - currentPosition);
+                std::wstring elapsedStr = FormatTime(currentPosition);
+                std::wstring remainStr = L"-" + FormatTime(duration - currentPosition);
 
-                    const float scrubLeft = rect.left + 24.0f;
-                    const float scrubRight = rect.right - 24.0f;
+                const float scrubLeft = rect.left + 24.0f;
+                const float scrubRight = rect.right - 24.0f;
 
-                    mutedBrush_->SetOpacity(0.8f);
-                    D2D1_RECT_F elRect = D2D1::RectF(scrubLeft, scrubberY - 8.0f, scrubLeft + 40.0f, scrubberY + 8.0f);
-                    target_->DrawTextW(elapsedStr.c_str(), static_cast<UINT32>(elapsedStr.size()), smallTextFormat_.Get(), elRect, mutedBrush_.Get());
+                mutedBrush_->SetOpacity(0.8f);
+                D2D1_RECT_F elRect = D2D1::RectF(scrubLeft, scrubberY - 8.0f, scrubLeft + 40.0f, scrubberY + 8.0f);
+                target_->DrawTextW(elapsedStr.c_str(), static_cast<UINT32>(elapsedStr.size()), smallTextFormat_.Get(), elRect, mutedBrush_.Get());
 
-                    D2D1_RECT_F remRect = D2D1::RectF(scrubRight - 36.0f, scrubberY - 8.0f, scrubRight, scrubberY + 8.0f);
-                    target_->DrawTextW(remainStr.c_str(), static_cast<UINT32>(remainStr.size()), smallTextFormat_.Get(), remRect, mutedBrush_.Get());
+                D2D1_RECT_F remRect = D2D1::RectF(scrubRight - 36.0f, scrubberY - 8.0f, scrubRight, scrubberY + 8.0f);
+                target_->DrawTextW(remainStr.c_str(), static_cast<UINT32>(remainStr.size()), smallTextFormat_.Get(), remRect, mutedBrush_.Get());
 
-                    const float barLeft = scrubLeft + 36.0f;
-                    const float barRight = scrubRight - 38.0f;
-                    const float progress = duration > 0.0 ? static_cast<float>(currentPosition / duration) : 0.0f;
+                const float barLeft = scrubLeft + 36.0f;
+                const float barRight = scrubRight - 38.0f;
+                const float progress = duration > 0.0 ? static_cast<float>(currentPosition / duration) : 0.0f;
 
-                    ComPtr<ID2D1SolidColorBrush> scrubBg;
-                    target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.15f), &scrubBg);
-                    target_->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(barLeft, scrubberY - 2.5f, barRight, scrubberY + 2.5f), 2.5f, 2.5f), scrubBg.Get());
+                ComPtr<ID2D1SolidColorBrush> scrubBg;
+                target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.15f), &scrubBg);
+                target_->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(barLeft, scrubberY - 2.5f, barRight, scrubberY + 2.5f), 2.5f, 2.5f), scrubBg.Get());
 
-                    ComPtr<ID2D1SolidColorBrush> scrubFg;
-                    target_->CreateSolidColorBrush(state.media.art.bgra.empty() ? D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.9f) : state.media.art.sampledAccent, &scrubFg);
-                    const float scrubW = (barRight - barLeft) * progress;
-                    target_->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(barLeft, scrubberY - 2.5f, barLeft + scrubW, scrubberY + 2.5f), 2.5f, 2.5f), scrubFg.Get());
+                ComPtr<ID2D1SolidColorBrush> scrubFg;
+                target_->CreateSolidColorBrush(state.media.art.bgra.empty() ? D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.9f) : state.media.art.sampledAccent, &scrubFg);
+                const float scrubW = (barRight - barLeft) * progress;
+                target_->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(barLeft, scrubberY - 2.5f, barLeft + scrubW, scrubberY + 2.5f), 2.5f, 2.5f), scrubFg.Get());
 
-                    // Controls
-                    const float cy = rect.top + 148.0f;
-                    const float cx = (rect.left + rect.right) * 0.5f;
-                    DrawMediaControls(state.media.playing,
-                                      D2D1::Point2F(cx - 64.0f, cy),
-                                      D2D1::Point2F(cx, cy),
-                                      D2D1::Point2F(cx + 64.0f, cy));
+                // Controls
+                const float cy = rect.top + 148.0f;
+                const float cx = (rect.left + rect.right) * 0.5f;
+                DrawMediaControls(state.media.playing,
+                                  D2D1::Point2F(cx - 64.0f, cy),
+                                  D2D1::Point2F(cx, cy),
+                                  D2D1::Point2F(cx + 64.0f, cy));
                 target_->PopLayer();
             }
 
@@ -6570,7 +6526,13 @@ void OpenRelevantApp() {
         return 0;
     }
 
-    enum class IslandClickZone { None, Status, Waveform, MediaButton };
+    enum class IslandClickZone
+    {
+        None,
+        Status,
+        Waveform,
+        MediaButton
+    };
 
     IslandClickZone HitTestIsland(HWND hwnd, int x, int y)
     {
@@ -6598,20 +6560,20 @@ void OpenRelevantApp() {
             HAnchor horizontalAnchor = HAnchor::Center;
             VAnchor verticalAnchor = VAnchor::Top;
             GetConfiguredExpansionAnchors(&horizontalAnchor, &verticalAnchor);
-            const float groupLeft = horizontalAnchor == HAnchor::Left ? -logicalWidth * 0.5f
-                : horizontalAnchor == HAnchor::Right ? logicalWidth * 0.5f - compactWidth
-                : -compactWidth * 0.5f;
+            const float groupLeft = horizontalAnchor == HAnchor::Left    ? -logicalWidth * 0.5f
+                                    : horizontalAnchor == HAnchor::Right ? logicalWidth * 0.5f - compactWidth
+                                                                         : -compactWidth * 0.5f;
             const float headerCenterY = verticalAnchor == VAnchor::Bottom
-                ? logicalHeight * 0.5f - 18.0f
-                : -logicalHeight * 0.5f + 18.0f;
+                                            ? logicalHeight * 0.5f - 18.0f
+                                            : -logicalHeight * 0.5f + 18.0f;
             const float waveLeftInGroup = compactWidth - kWaveformOffset;
             if (musicPlaying && std::abs(uy - headerCenterY) <= 10.0f &&
                 ux - groupLeft >= waveLeftInGroup - 5.0f &&
                 ux - groupLeft <= waveLeftInGroup + kWaveformWidth + 5.0f)
                 return IslandClickZone::Waveform;
             const float controlsY = verticalAnchor == VAnchor::Bottom
-                ? -logicalHeight * 0.5f + 148.0f
-                : -logicalHeight * 0.5f + 182.0f;
+                                        ? -logicalHeight * 0.5f + 148.0f
+                                        : -logicalHeight * 0.5f + 182.0f;
             if (std::abs(uy - controlsY) < 18.0f &&
                 ((ux > -84.0f && ux < -44.0f) || (ux > -24.0f && ux < 24.0f) ||
                  (ux > 44.0f && ux < 84.0f)))
@@ -6857,8 +6819,8 @@ void OpenRelevantApp() {
             const float width = static_cast<float>(clientRect.right - clientRect.left);
 
             const IslandClickZone clickZone = g_pressedClickZone >= 0
-                ? static_cast<IslandClickZone>(g_pressedClickZone)
-                : HitTestIsland(hwnd, xPos, yPos);
+                                                  ? static_cast<IslandClickZone>(g_pressedClickZone)
+                                                  : HitTestIsland(hwnd, xPos, yPos);
             g_pressedClickZone = -1;
             g_lastClickZone = static_cast<int>(clickZone);
             if (mediaActive && clickZone == IslandClickZone::MediaButton)
@@ -6920,7 +6882,7 @@ void OpenRelevantApp() {
             if (mediaActive && clickZone == IslandClickZone::Waveform)
             {
                 const bool wasExpanded = g_musicCardExpanded.load() ||
-                    (g_settings.expandOnHover && g_waveHoverExpanded.load());
+                                         (g_settings.expandOnHover && g_waveHoverExpanded.load());
                 g_musicCardExpanded = !wasExpanded;
                 g_waveHoverExpanded = false;
                 g_waveHoverSuppressed = wasExpanded && g_settings.expandOnHover;
@@ -6977,10 +6939,10 @@ void OpenRelevantApp() {
             const IslandClickZone currentClickZone =
                 HitTestIsland(hwnd, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
             const IslandClickZone doubleClickZone = g_lastClickZone < 0
-                ? currentClickZone
-                : g_lastClickZone == static_cast<int>(currentClickZone)
-                    ? currentClickZone
-                    : IslandClickZone::None;
+                                                        ? currentClickZone
+                                                    : g_lastClickZone == static_cast<int>(currentClickZone)
+                                                        ? currentClickZone
+                                                        : IslandClickZone::None;
             g_pressedClickZone = -1;
             g_lastClickZone = -1;
             if (doubleClickZone == IslandClickZone::Status)
@@ -7188,8 +7150,8 @@ void OpenRelevantApp() {
             POINT clientCursor = cursor;
             ScreenToClient(hwnd, &clientCursor);
             const IslandClickZone pointerZone = hover
-                ? HitTestIsland(hwnd, clientCursor.x, clientCursor.y)
-                : IslandClickZone::None;
+                                                    ? HitTestIsland(hwnd, clientCursor.x, clientCursor.y)
+                                                    : IslandClickZone::None;
             const bool pointerOnWave = pointerZone == IslandClickZone::Waveform;
             bool needsRender = false;
             int hoveredMediaButton = -1;
@@ -7323,8 +7285,8 @@ void OpenRelevantApp() {
 
             const float speed = g_settings.animationSpeed;
             opacitySpring.target = hover && g_settings.hoverOpacity > 0
-                                      ? g_settings.hoverOpacity / 100.0f
-                                      : g_settings.pillOpacity;
+                                       ? g_settings.hoverOpacity / 100.0f
+                                       : g_settings.pillOpacity;
             for (size_t i = 0; i < mediaButtonHoverSprings.size(); ++i)
             {
                 SpringValue &spring = mediaButtonHoverSprings[i];

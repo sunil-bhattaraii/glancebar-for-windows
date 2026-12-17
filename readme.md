@@ -1,16 +1,25 @@
-This is a fork of *Dynamic Island for Windows* mod in which i modified the original dynamic island to behave like a mini status bar.
+# Dynamic Island for Windows - Customized Fork
 
-The main features are:
-- shows wifi signal, and battery percentage
-- shows a wave animation when music is playing; clicking it toggles the music card; hover expansion remains available even when auto-close on mouse out is disabled
-- fades the pill/card opacity to 90% on hover by default, configurable to Default (no change), 80%, 90%, or 100%; fade speed follows the Animation speed setting
-- keeps Wi-Fi, time, battery, and waveform together in their original compact grouping inside the expanded music card
-- clicking Wi-Fi, time, or battery opens Action Center; double-clicking those areas opens Notification Center
-- can be dragged anywhere on the screen
+A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery glanceable while the Windows taskbar is hidden. It is based on the original Dynamic Island for Windows mod and has customized status-bar behavior and settings.
 
-the main purpose of me creating this mod is to use applications without having the taskbar to stick all the time, since i mostly used the taskbar to look at time, battery and to open the action center; this mod allows me to use taskbar auto hide option without me needing to show the taskbar everytime i wanted to see time, or open action center
+## Status bar and media card
 
-also i combine using this mod with the following extensions:
-1. Taskbar Auto-Hide Instant Show
-2. Taskbar auto-hide when maximized
-3. Windows 11 Taskbar Styler: to make the taskbar minimal
+- The compact status bar shows Wi-Fi, time, and battery information. When media is playing, it also shows a waveform.
+- Click Wi-Fi, time, or battery to open Action Center. Double-click one of those status areas to open Notification Center. A single click waits for the configured double-click delay; the default is 75 ms.
+- Click the waveform to toggle the expanded media card. The card shows album art, track and artist information, a timeline, and playback controls. The waveform stays in the card header; there is no duplicate waveform beside the track information.
+- `Auto-close media card on mouse out` is enabled by default. When disabled, the card stays open after it expands, until the waveform is clicked to toggle it. `Expand on hover` is optional, off by default, and works independently of the auto-close setting.
+- Middle-click the island to mute or unmute the default audio device.
+
+## Appearance and settings
+
+- Hover transparency defaults to 90%. Choose `Default` to keep the configured opacity, or choose 80%, 90%, or 100%. The pill and card fade on hover, and media-button hover feedback fades in and out using `Animation speed`.
+- In Auto accent mode, the accent is sampled from album art and dark samples are brightened while preserving their hue.
+- Right-click the island for theme presets, transparency controls, and the pin option.
+- Mod Settings include position, target monitor, offsets, size and DPI scaling, auto-hide behavior, animation speed, double-click delay, hover behavior, colors, and module toggles.
+- The island can be dragged to reposition it. Position and monitor options are also available in Mod Settings.
+
+## Other features
+
+- Activity cards can show media, clipboard changes, notifications, volume changes, low battery, progress, Caps Lock, and device changes.
+- Optional features include a game overlay with FPS and system metrics, a weather dashboard, and microphone/camera activity indicators.
+- To receive Windows notifications, add `explorer.exe` to the process inclusion list in the mod's Advanced settings and restart the mod.
