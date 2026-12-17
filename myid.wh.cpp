@@ -1,6 +1,6 @@
 // ==WindhawkMod==
-// @id              dynamic-island-for-windows-customized-fork
-// @name            Dynamic Island for Windows - Customized - Fork
+// @id              glancebar-for-windows
+// @name            Glancebar for Windows
 // @description     A glanceable Windows status bar and activity overlay with a clickable media card.
 // @version         1.1.1
 // @author          Linus

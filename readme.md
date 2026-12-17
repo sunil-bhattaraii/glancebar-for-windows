@@ -1,4 +1,4 @@
-# Dynamic Island for Windows - Customized Fork
+# Glancebar for Windows
 
 A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery glanceable while the Windows taskbar is hidden. It is based on the original Dynamic Island for Windows mod and has customized status-bar behavior and settings.
 
