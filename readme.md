@@ -12,6 +12,7 @@ A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery 
 ### Expanded Media Card:
 <img width="397" height="238" alt="image" src="https://github.com/user-attachments/assets/0cfa4e60-5f1d-4f69-a4d8-ab675fe2fa55" />
 
+### Features:
 - The compact status bar shows Wi-Fi, time, and battery information. When media is playing, it also shows a waveform.
 - Click Wi-Fi, time, or battery to open Action Center. Double-click one of those status areas to open Notification Center. A single click waits for the configured double-click delay; the default is 75 ms.
 - Click the waveform to toggle the expanded media card. The card shows album art, track and artist information, a timeline, and playback controls. The waveform stays in the card header; there is no duplicate waveform beside the track information.
