@@ -12,12 +12,24 @@
 
 // ==WindhawkModReadme==
 /*
-# Dynamic Island for Windows - Customized Fork
+# Glancebar for Windows
 
-A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery glanceable while the Windows taskbar is hidden. It is based on the original Dynamic Island for Windows mod and has customized status-bar behavior and settings.
+A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery glanceable while the Windows taskbar is hidden. It is based on the original <a href="https://windhawk.net/mods/dynamic-island-for-windows">Dynamic Island for Windows</a> mod and has customized status-bar behavior and settings.
 
 ## Status bar and media card
+### Normal Mode:
+<img width="175" height="62" alt="image" src="https://github.com/user-attachments/assets/9f90ca8f-662c-4a15-809f-5241c8954ec4" />
 
+### When playing media:
+<img width="206" height="60" alt="image" src="https://github.com/user-attachments/assets/b1607055-adcb-4754-955d-a4e86b6304aa" />
+
+### Expanded Media Card:
+<img width="397" height="238" alt="image" src="https://github.com/user-attachments/assets/0cfa4e60-5f1d-4f69-a4d8-ab675fe2fa55" />
+
+### Gamebar:
+<img width="359" height="77" alt="image" src="https://github.com/user-attachments/assets/ca50e8d9-9cab-416a-a659-4dd88e655d40" />
+
+### Features:
 - The compact status bar shows Wi-Fi, time, and battery information. When media is playing, it also shows a waveform.
 - Click Wi-Fi, time, or battery to open Action Center. Double-click one of those status areas to open Notification Center. A single click waits for the configured double-click delay; the default is 75 ms.
 - Click the waveform to toggle the expanded media card. The card shows album art, track and artist information, a timeline, and playback controls. The waveform stays in the card header; there is no duplicate waveform beside the track information.
