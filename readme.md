@@ -2,8 +2,9 @@ This is a fork of *Dynamic Island for Windows* mod in which i modified the origi
 
 The main features are:
 - shows wifi signal, and battery percentage
-- shows wave animation when music is playing
-- can open action center and notification area on single click and double click respectively
+- shows a wave animation when music is playing; clicking it toggles the music card, which closes when the pointer leaves it; Expand on hover shows the card only while hovering over the waveform
+- keeps Wi-Fi, time, battery, and waveform together in their original compact grouping inside the expanded music card
+- clicking Wi-Fi, time, or battery opens Action Center; double-clicking those areas opens Notification Center
 - can be dragged anywhere on the screen
 
 the main purpose of me creating this mod is to use applications without having the taskbar to stick all the time, since i mostly used the taskbar to look at time, battery and to open the action center; this mod allows me to use taskbar auto hide option without me needing to show the taskbar everytime i wanted to see time, or open action center

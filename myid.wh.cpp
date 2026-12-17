@@ -28,15 +28,14 @@ A fluid, living overlay inspired by Apple's Dynamic Island, bringing a beautiful
 
 ## 🚀 Modules & Dashboards
 
-The Dynamic Island intelligently expands to display context-aware dashboards. You can easily navigate between different views using your mouse scroll wheel.
+The Dynamic Island shows a compact status strip and expands into context-aware event cards.
 
 | Module | Description | Preview |
 | :--- | :--- | :--- |
 | **Media Player** | Shows live album art, track details, audio waveforms, and full playback controls. | ![Media](https://raw.githubusercontent.com/devcode90/Dynamic-Island-for-Windows/main/previews/media.png) |
-| **Calendar** | A sleek, perfectly aligned monthly calendar that highlights the current date. | ![Calendar](https://raw.githubusercontent.com/devcode90/Dynamic-Island-for-Windows/main/previews/calender.png) |
 | **Weather** | Real-time weather stats powered by wttr.in, including wind speed, humidity, and "feels like" temperature. | ![Weather](https://raw.githubusercontent.com/devcode90/Dynamic-Island-for-Windows/main/previews/weather.png) |
 | **Game Overlay** | Real-time FPS, CPU, GPU, and RAM utilization overlays tailored for gamers. | ![Gamebar](https://raw.githubusercontent.com/devcode90/Dynamic-Island-for-Windows/main/previews/gamebar.png) |
-| **Idle View** | A minimal dashboard with your battery status, digital clock, and sleek pagination dots. | ![Idle](https://raw.githubusercontent.com/devcode90/Dynamic-Island-for-Windows/main/previews/idle.png) |
+| **Status View** | A compact view of Wi-Fi, time, and battery status. |
 | **Camera Privacy** | Shows a green dot when an app is actively using your webcam. | ![Camera](https://raw.githubusercontent.com/devcode90/Dynamic-Island-for-Windows/main/previews/camera-detected.png) |
 | **Mic Privacy** | Shows an orange dot when an app is actively using your microphone. | ![Mic](https://raw.githubusercontent.com/devcode90/Dynamic-Island-for-Windows/main/previews/mic-detected.png) |
 
@@ -53,10 +52,9 @@ The Dynamic Island intelligently expands to display context-aware dashboards. Yo
 
 ## ⚙️ Usage & Settings
 
-- **Single click:** Opens the native Windows **Action Center** (simulates `Win+A`).
-- **Double click:** Opens the native Windows **Notification Center** (simulates `Win+N`).
+- **Wi-Fi, time, or battery click:** Opens the native Windows **Action Center** (`Win+A`); double click opens **Notification Center** (`Win+N`).
 - **Middle click:** Toggles the default audio device mute.
-- **Hover & Scroll:** Hover over the island to seamlessly expand it. Use your mouse scroll wheel to swipe between the dashboard tabs.
+- **Music card:** Click the waveform to toggle it. The card closes when the pointer leaves it. Media playback buttons keep their usual controls. When `Expand on hover` is enabled, hovering over the waveform shows the card.
 - **Right-Click Menu:** Right-click the island to access Theme presets, Transparency settings, and to pin the island open.
 - **Windhawk Settings:** Visit the Mod Settings tab to change the island's Position, Size Scale, Animation Speed, Double-click delay, and toggle specific modules. You can also perfectly align the island using the `Offset X` and `Offset Y` settings, and select exactly which monitor the island should appear on (including a "Follow Mouse" mode).
 - **Notifications:** To use the notification module, you need to add `explorer.exe` to the process inclusion list in the Advanced tab of the mod settings and restart the mod.
@@ -67,11 +65,9 @@ The Dynamic Island intelligently expands to display context-aware dashboards. Yo
 
 This fork keeps the original experience but changes how clicks are handled and adds a few new options:
 
-- **Single vs. double click actions:**
-  - A **single click** now opens the Windows **Action Center** (`Win+A`).
-  - A **double click** now opens the Windows **Notification Center** (`Win+N`).
+- **Status icon clicks:** Clicking Wi-Fi, time, or battery opens the Windows **Action Center** (`Win+A`); double clicking one opens **Notification Center** (`Win+N`).
   - A single click is **deferred** until the double-click window expires, so a double-click is never mistaken for a single click.
-- **New `Double-click delay (ms)` setting:** Choose how long the island waits for a possible second click (25 ms – 1000 ms). The Windows default is 500 ms.
+- **`Double-click delay (ms)` setting:** Choose how long the island waits for a possible second click (25 ms – 1000 ms). The fork defaults to 75 ms for faster single clicks.
 - **New `0.9x` Size scale option** for finer control over the island's size.
 
 ---
@@ -86,7 +82,7 @@ This fork keeps the original experience but changes how clicks are handled and a
 
 ### Credits
 - **[devcode90 (Linus)](https://github.com/devcode90)**: Original author of [Dynamic Island for Windows](https://github.com/devcode90/Dynamic-Island-for-Windows), which this fork is based on.
-- **[ciizerr @GitHub](https://github.com/ciizerr)**: Improved the UI by refining layout alignment, fixing dashboard scaling, and enhancing calendar and weather module integration.
+- **[ciizerr @GitHub](https://github.com/ciizerr)**: Improved the UI by refining layout alignment, fixing dashboard scaling, and enhancing weather module integration.
 
 */
 // ==/WindhawkModReadme==
@@ -155,10 +151,10 @@ This fork keeps the original experience but changes how clicks are handled and a
     $description: Keeps the island above all other windows. Turn this off if it blocks other apps.
   - ExpandOnHover: false
     $name: Expand on hover
-    $description: Expand the island automatically when hovered. If disabled, click to expand.
-  - DoubleClickDelay: '500'
+    $description: Show the music card when hovering over the music waveform.
+  - DoubleClickDelay: '75'
     $name: Double-click delay (ms)
-    $description: How long to wait for a second click before treating a click as a single click. Windows default is 500 ms.
+    $description: How long to wait for a second click before treating a click as a single click. Default is 75 ms.
     $options:
       - '25': 25 ms
       - '50': 50 ms
@@ -315,6 +311,10 @@ namespace
     constexpr UINT_PTR kSingleClickTimerId = 0x1D; // defers the single-click Action Center action
     constexpr float kRenderPadX = 28.0f;
     constexpr float kRenderPadY = 22.0f;
+    constexpr float kMusicCompactWidth = 198.0f;
+    constexpr float kWaveformWidth = 32.0f;
+    constexpr float kWaveformRightPadding = 8.0f;
+    constexpr float kWaveformOffset = kWaveformWidth + kWaveformRightPadding;
 
     enum class IslandKind
     {
@@ -384,7 +384,7 @@ namespace
         bool unhideOnHover = true;
         bool alwaysOnTop = true;
         bool expandOnHover = true;
-        int doubleClickDelay = 500;
+        int doubleClickDelay = 75;
         bool autoDpiScale = true;
         bool w11Style = false;
         // Color customization
@@ -585,13 +585,16 @@ namespace
     HANDLE g_weatherThread = nullptr;
     HANDLE g_notificationThread = nullptr;
     std::atomic<bool> g_running = false;
-    std::atomic<int> g_idleTab = 0;
     std::atomic<bool> g_layoutDirty = true;
-    std::atomic<bool> g_clickExpanded = false;
+    std::atomic<bool> g_musicCardExpanded = false;
+    std::atomic<bool> g_waveHoverExpanded = false;
+    std::atomic<bool> g_waveHoverSuppressed = false;
     std::atomic<int> g_pressedMediaButton = -1;
     std::atomic<bool> g_dragCandidate = false;
     std::atomic<bool> g_isDragging = false;
     std::atomic<bool> g_ignoreNextButtonUp = false; // set by WM_LBUTTONDBLCLK
+    int g_pressedClickZone = -1;
+    int g_lastClickZone = -1;
     bool g_windowPlaced = false;                    // false until the island is placed once
     bool g_forceHomePlacement = true;               // re-home after settings changes
     POINT g_dragCandidateStart = {};
@@ -794,10 +797,10 @@ namespace
         const int localExpandOnHover = Wh_GetIntValue(L"ExpandOnHoverOverride", -1);
         next.expandOnHover = localExpandOnHover >= 0 ? (localExpandOnHover != 0) : (Wh_GetIntSetting(L"Appearance.ExpandOnHover") != 0);
         const std::wstring dblDelay = GetStringSettingCopy(L"Appearance.DoubleClickDelay");
-        next.doubleClickDelay = dblDelay.empty() ? 500 : _wtoi(dblDelay.c_str());
+        next.doubleClickDelay = dblDelay.empty() ? 75 : _wtoi(dblDelay.c_str());
         if (next.doubleClickDelay < 25 || next.doubleClickDelay > 2000)
         {
-            next.doubleClickDelay = 500;
+            next.doubleClickDelay = 75;
         }
         next.autoDpiScale = Wh_GetIntSetting(L"Appearance.AutoDpiScale") != 0;
         const int overrideOffsetX = Wh_GetIntValue(L"OffsetXOverride", -999999);
@@ -913,6 +916,28 @@ namespace
         MONITORINFO mi = {sizeof(mi)};
         GetMonitorInfoW(selectedMonitor, &mi);
         return mi.rcWork;
+    }
+
+    void GetConfiguredExpansionAnchors(HAnchor *horizontal, VAnchor *vertical)
+    {
+        const RECT work = GetAnchorWorkRect();
+        const int workCenterX = work.left + (work.right - work.left) / 2;
+        const int workCenterY = work.top + (work.bottom - work.top) / 2;
+        const int approxCenterX =
+            (g_settings.position == Position::TopLeft)    ? work.left + 16 + g_settings.offsetX
+            : (g_settings.position == Position::TopRight) ? work.right - 16 + g_settings.offsetX
+                                                          : workCenterX + g_settings.offsetX;
+        const int approxCenterY =
+            (g_settings.position == Position::BottomCenter)
+                ? work.bottom - 40 - 18 + g_settings.offsetY
+                : work.top + 8 + 18 + g_settings.offsetY;
+        constexpr int band = 8;
+        *horizontal = approxCenterX < workCenterX - band ? HAnchor::Left
+                      : approxCenterX > workCenterX + band ? HAnchor::Right
+                                                            : HAnchor::Center;
+        *vertical = approxCenterY < workCenterY - band ? VAnchor::Top
+                    : approxCenterY > workCenterY + band ? VAnchor::Bottom
+                                                          : VAnchor::Center;
     }
 
     void PositionOverlayWindow(HWND hwnd, int width, int height)
@@ -3566,7 +3591,7 @@ void OpenRelevantApp() {
         const int activeExpandOnHover = Wh_GetIntValue(L"ExpandOnHoverOverride", -1) >= 0
                                             ? Wh_GetIntValue(L"ExpandOnHoverOverride", 0)
                                             : Wh_GetIntSetting(L"Appearance.ExpandOnHover");
-        AppendMenuW(menu, MF_STRING, 11, activeExpandOnHover ? L"Expand on Click" : L"Expand on Hover");
+        AppendMenuW(menu, MF_STRING, 11, activeExpandOnHover ? L"Disable Wave Hover" : L"Enable Wave Hover");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(menu, MF_STRING, 4, L"Transparency 100%");
         AppendMenuW(menu, MF_STRING, 5, L"Transparency 85%");
@@ -4501,119 +4526,6 @@ void OpenRelevantApp() {
             }
         }
 
-        static int GetDaysInMonth(int year, int month)
-        {
-            if (month == 2)
-            {
-                bool leap = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
-                return leap ? 29 : 28;
-            }
-            if (month == 4 || month == 6 || month == 9 || month == 11)
-                return 30;
-            return 31;
-        }
-
-        static int GetDayOfWeek(int year, int month, int day)
-        {
-            if (month < 3)
-            {
-                month += 12;
-                year -= 1;
-            }
-            int k = year % 100;
-            int j = year / 100;
-            int h = (day + 13 * (month + 1) / 5 + k + k / 4 + j / 4 + 5 * j) % 7;
-            return (h + 6) % 7;
-        }
-
-        void DrawCalendarDashboard(const SharedState &state, D2D1_RECT_F rect, const Settings &settings, double now, float scale, SYSTEMTIME &local)
-        {
-            ComPtr<ID2D1SolidColorBrush> calBg;
-            target_->CreateSolidColorBrush(D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.04f * settingsOpacity_), &calBg);
-            D2D1_RECT_F leftBlock = D2D1::RectF(rect.left + 22.0f * scale, rect.top + 16.0f * scale,
-                                                rect.left + 115.0f * scale, rect.bottom - 22.0f * scale);
-            target_->FillRoundedRectangle(D2D1::RoundedRect(leftBlock, 12.0f * scale, 12.0f * scale), calBg.Get());
-
-            ComPtr<ID2D1SolidColorBrush> calHeader;
-            target_->CreateSolidColorBrush(D2D1::ColorF(0.85f, 0.25f, 0.20f, 0.9f * settingsOpacity_), &calHeader);
-
-            wchar_t monthName[32] = {};
-            GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &local, L"MMMM", monthName, ARRAYSIZE(monthName), nullptr);
-            for (int i = 0; monthName[i]; ++i)
-                monthName[i] = towupper(monthName[i]);
-
-            target_->DrawTextW(monthName, static_cast<UINT32>(wcslen(monthName)), boldTextFormat_.Get(),
-                               D2D1::RectF(leftBlock.left, leftBlock.top + 6.0f * scale, leftBlock.right, leftBlock.top + 24.0f * scale),
-                               calHeader.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
-
-            wchar_t yearStr[16] = {};
-            swprintf_s(yearStr, L"%d", local.wYear);
-            mutedBrush_->SetOpacity(0.45f);
-            target_->DrawTextW(yearStr, static_cast<UINT32>(wcslen(yearStr)), boldTextFormat_.Get(),
-                               D2D1::RectF(leftBlock.left, leftBlock.top + 20.0f * scale, leftBlock.right, leftBlock.top + 38.0f * scale),
-                               mutedBrush_.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
-
-            wchar_t dayStr[16] = {};
-            swprintf_s(dayStr, L"%d", local.wDay);
-            textBrush_->SetOpacity(0.96f);
-            target_->DrawTextW(dayStr, static_cast<UINT32>(wcslen(dayStr)), hugeTextFormat_.Get(),
-                               D2D1::RectF(leftBlock.left, leftBlock.top + 30.0f * scale, leftBlock.right, leftBlock.top + 80.0f * scale),
-                               textBrush_.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
-
-            wchar_t weekdayName[32] = {};
-            GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &local, L"dddd", weekdayName, ARRAYSIZE(weekdayName), nullptr);
-            mutedBrush_->SetOpacity(0.75f);
-            target_->DrawTextW(weekdayName, static_cast<UINT32>(wcslen(weekdayName)), boldTextFormat_.Get(),
-                               D2D1::RectF(leftBlock.left, leftBlock.bottom - 22.0f * scale, leftBlock.right, leftBlock.bottom),
-                               mutedBrush_.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
-
-            // Right Grid
-            const float gridStart = rect.left + 144.0f * scale;
-            const float gridTop = rect.top + 30.0f * scale;
-            const float colW = 31.0f * scale;
-            const float rowH = 18.0f * scale;
-            const wchar_t *days[] = {L"S", L"M", L"T", L"W", L"T", L"F", L"S"};
-
-            for (int i = 0; i < 7; ++i)
-            {
-                D2D1_RECT_F cell = D2D1::RectF(gridStart + i * colW, gridTop, gridStart + (i + 1) * colW, gridTop + rowH);
-                ComPtr<ID2D1SolidColorBrush> brush = (i == 0 || i == 6) ? calHeader : mutedBrush_;
-                target_->DrawTextW(days[i], 1, boldTextFormat_.Get(), cell, brush.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
-            }
-
-            int startDay = GetDayOfWeek(local.wYear, local.wMonth, 1);
-            int totalDays = GetDaysInMonth(local.wYear, local.wMonth);
-
-            int row = 1;
-            int col = startDay;
-            textBrush_->SetOpacity(0.85f);
-            for (int d = 1; d <= totalDays; ++d)
-            {
-                D2D1_RECT_F cell = D2D1::RectF(gridStart + col * colW, gridTop + row * rowH + 4.0f * scale,
-                                               gridStart + (col + 1) * colW, gridTop + (row + 1) * rowH + 4.0f * scale);
-
-                if (d == local.wDay)
-                {
-                    target_->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cell.left + colW * 0.5f, cell.top + rowH * 0.5f), 10.0f * scale, 10.0f * scale), calHeader.Get());
-                    target_->DrawTextW(std::to_wstring(d).c_str(), static_cast<UINT32>(std::to_wstring(d).length()), boldTextFormat_.Get(), cell, textBrush_.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
-                }
-                else
-                {
-                    ComPtr<ID2D1SolidColorBrush> dBrush = (col == 0 || col == 6) ? calHeader : textBrush_;
-                    if (col == 0 || col == 6)
-                        dBrush->SetOpacity(0.6f);
-                    target_->DrawTextW(std::to_wstring(d).c_str(), static_cast<UINT32>(std::to_wstring(d).length()), boldTextFormat_.Get(), cell, dBrush.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
-                }
-
-                col++;
-                if (col > 6)
-                {
-                    col = 0;
-                    row++;
-                }
-            }
-        }
-
         void DrawWeatherDashboard(const SharedState &state, D2D1_RECT_F rect, const Settings &settings, double now, float scale, bool hasWeather, const std::wstring &wIcon, const std::wstring &wText)
         {
             wchar_t wTemp[32] = {};
@@ -4672,6 +4584,90 @@ void OpenRelevantApp() {
             D2D1_RECT_F rightLine5 = D2D1::RectF(rect.left + 215.0f * scale, rect.top + 115.0f * scale, rect.right, rect.bottom);
             target_->DrawTextW(line5.c_str(), static_cast<UINT32>(line5.length()), textFormat_.Get(),
                                rightLine5, mutedBrush_.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
+        }
+
+        void DrawExpandedMusicDashboard(const SharedState &state, D2D1_RECT_F rect,
+                                        double now)
+        {
+            const float compactWidth = kMusicCompactWidth;
+            HAnchor horizontalAnchor = HAnchor::Center;
+            VAnchor verticalAnchor = VAnchor::Top;
+            GetConfiguredExpansionAnchors(&horizontalAnchor, &verticalAnchor);
+            const float compactLeft = horizontalAnchor == HAnchor::Left ? rect.left
+                : horizontalAnchor == HAnchor::Right ? rect.right - compactWidth
+                : rect.left + ((rect.right - rect.left) - compactWidth) * 0.5f;
+            const float compactRight = compactLeft + compactWidth;
+            const float headerTop = verticalAnchor == VAnchor::Bottom
+                ? rect.bottom - 36.0f : rect.top;
+            const float cy = headerTop + 18.0f;
+            const bool showWifi = state.system.wifiSignalPercent >= 0;
+            ComPtr<ID2D1SolidColorBrush> divider;
+            target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.18f * settingsOpacity_), &divider);
+
+            if (state.system.wifiSignalPercent >= 0)
+                DrawWifiSignalIcon(D2D1::Point2F(compactLeft + 28.0f, cy), 13.0f,
+                                   state.system.wifiSignalPercent);
+
+            float timeLeft, timeRight, timeDivider;
+            if (showWifi)
+            {
+                const float wifiDivider = compactLeft + 45.0f;
+                target_->FillRoundedRectangle(
+                    D2D1::RoundedRect(D2D1::RectF(wifiDivider, headerTop + 8.0f,
+                                                  wifiDivider + 1.5f, headerTop + 28.0f),
+                                      0.5f, 0.5f), divider.Get());
+                timeLeft = compactLeft + 51.0f;
+                timeRight = compactLeft + 93.0f;
+                timeDivider = compactLeft + 99.0f;
+            }
+            else
+            {
+                timeLeft = compactLeft + 45.5f;
+                timeRight = timeLeft + 42.0f;
+                timeDivider = timeLeft + 48.0f;
+            }
+
+            wchar_t timeBuf[32] = {};
+            SYSTEMTIME local = {};
+            GetLocalTime(&local);
+            GetTimeFormatEx(LOCALE_NAME_USER_DEFAULT, TIME_NOSECONDS, &local, nullptr,
+                            timeBuf, ARRAYSIZE(timeBuf));
+            D2D1_RECT_F timeRect = D2D1::RectF(timeLeft, cy - 7.0f,
+                                               timeRight, cy + 7.0f);
+            target_->DrawTextW(timeBuf, static_cast<UINT32>(wcslen(timeBuf)),
+                               smallTextFormat_.Get(), timeRect, textBrush_.Get(),
+                               D2D1_DRAW_TEXT_OPTIONS_NONE);
+
+            target_->FillRoundedRectangle(
+                D2D1::RoundedRect(D2D1::RectF(timeDivider, headerTop + 8.0f,
+                                              timeDivider + 1.5f, headerTop + 28.0f),
+                                  0.5f, 0.5f), divider.Get());
+            const float batteryIconX = timeDivider + 11.0f;
+            DrawBatteryIcon(D2D1::Point2F(batteryIconX, cy), 15.0f, 9.0f,
+                            state.battery.percent);
+            wchar_t batteryLabel[16] = {};
+            swprintf_s(batteryLabel, ARRAYSIZE(batteryLabel), L"%d%%", state.battery.percent);
+            const float batteryTextLeft = batteryIconX + 11.0f;
+            D2D1_RECT_F batteryRect = D2D1::RectF(batteryTextLeft, cy - 7.0f,
+                                                  compactRight - 20.0f, cy + 7.0f);
+            target_->DrawTextW(batteryLabel, static_cast<UINT32>(wcslen(batteryLabel)),
+                               smallTextFormat_.Get(), batteryRect, textBrush_.Get(),
+                               D2D1_DRAW_TEXT_OPTIONS_NONE);
+
+            const float waveLeft = compactRight - kWaveformOffset;
+            const float waveRight = waveLeft + kWaveformWidth;
+            const float batteryDivider = waveLeft - 7.0f;
+            target_->FillRoundedRectangle(
+                D2D1::RoundedRect(D2D1::RectF(batteryDivider, headerTop + 8.0f,
+                                              batteryDivider + 1.5f, headerTop + 28.0f),
+                                  0.5f, 0.5f), divider.Get());
+            if (state.media.playing)
+                DrawWaveform(state, D2D1::RectF(waveLeft, cy - 9.0f, waveRight, cy + 9.0f));
+
+            D2D1_RECT_F mediaRect = verticalAnchor == VAnchor::Bottom
+                ? D2D1::RectF(rect.left, rect.top, rect.right, rect.bottom - 34.0f)
+                : D2D1::RectF(rect.left, rect.top + 34.0f, rect.right, rect.bottom);
+            DrawMedia(state, mediaRect, now);
         }
 
         void DrawIdleDashboard(const SharedState &state, D2D1_RECT_F rect, const Settings &settings,
@@ -4767,16 +4763,8 @@ void OpenRelevantApp() {
                 // actually playing (pill shrinks back the moment it stops).
                 if (musicPlaying)
                 {
-                    ComPtr<IDWriteTextLayout> labelLayout;
-                    dwriteFactory_->CreateTextLayout(batteryLabel, static_cast<UINT32>(wcslen(batteryLabel)),
-                                                     smallTextFormat_.Get(), 128.0f, 20.0f, &labelLayout);
-                    DWRITE_TEXT_METRICS metrics{};
-                    if (labelLayout)
-                        labelLayout->GetMetrics(&metrics);
-                    const float labelW = std::max(0.0f, metrics.width);
-
-                    const float waveLeft = bTextLeft + labelW + 7.0f * scale;
-                    const float waveW = 32.0f * scale;
+                    const float waveLeft = rect.right - kWaveformOffset * scale;
+                    const float waveW = kWaveformWidth * scale;
 
                     // Divider between the battery label and the waveform.
                     const float wDiv = waveLeft - 7.0f * scale;
@@ -4795,8 +4783,9 @@ void OpenRelevantApp() {
                 return;
             }
 
-            // Expanded Mode: only the calendar (temperature/weather removed).
-            DrawCalendarDashboard(state, rect, settings, now, scale, local);
+            // Expanded idle mode is reserved for the music card.
+            if (state.media.available)
+                DrawExpandedMusicDashboard(state, rect, now);
 
             target_->PopAxisAlignedClip();
         }
@@ -5360,12 +5349,6 @@ void OpenRelevantApp() {
             {
                 target_->PushLayer(D2D1::LayerParameters(rect, mask.Get(), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), expandedAlpha, nullptr, D2D1_LAYER_OPTIONS_NONE), layer.Get());
 
-                int tab = g_idleTab % 2;
-                if (tab < 0)
-                    tab += 2;
-
-                if (tab == 0)
-                {
                     // Expanded Apple DI media: large square art on left, text center.
                     const float artSize = 64.0f;
                     D2D1_RECT_F artRect = D2D1::RectF(rect.left + 24.0f, rect.top + 20.0f,
@@ -5471,37 +5454,6 @@ void OpenRelevantApp() {
                                       D2D1::Point2F(cx - 64.0f, cy),
                                       D2D1::Point2F(cx, cy),
                                       D2D1::Point2F(cx + 64.0f, cy));
-                }
-                else if (tab == 1)
-                {
-                    SYSTEMTIME local = {};
-                    GetLocalTime(&local);
-                    DrawCalendarDashboard(state, rect, g_settings, now, 1.0f, local);
-                }
-
-                // Pagination dots (Vertical on the right edge)
-                const float scale = 1.0f;
-                float shiftX = 0.0f;
-                if (state.system.micActive && state.system.cameraActive)
-                {
-                    shiftX = 30.0f * scale;
-                }
-                else if (state.system.micActive || state.system.cameraActive)
-                {
-                    shiftX = 16.0f * scale;
-                }
-                const float dotX = rect.right - 10.0f * scale - shiftX;
-                const float dotY = (rect.top + rect.bottom) * 0.5f;
-                const float spacing = 8.0f * scale;
-                const float r = 2.5f * scale;
-
-                ComPtr<ID2D1SolidColorBrush> activeDot, inactiveDot;
-                target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.85f * settingsOpacity_), &activeDot);
-                target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.25f * settingsOpacity_), &inactiveDot);
-
-                target_->FillEllipse(D2D1::Ellipse(D2D1::Point2F(dotX, dotY - spacing * 0.5f), r, r), tab == 0 ? activeDot.Get() : inactiveDot.Get());
-                target_->FillEllipse(D2D1::Ellipse(D2D1::Point2F(dotX, dotY + spacing * 0.5f), r, r), tab == 1 ? activeDot.Get() : inactiveDot.Get());
-
                 target_->PopLayer();
             }
 
@@ -6483,7 +6435,7 @@ void OpenRelevantApp() {
             else
             {
                 const bool musicPlaying = state.media.available && state.media.playing;
-                activity.width = musicPlaying ? 190.0f : 170.0f; // room for the waveform
+                activity.width = musicPlaying ? kMusicCompactWidth : 170.0f;
                 activity.height = 36.0f;
             }
             break;
@@ -6578,6 +6530,61 @@ void OpenRelevantApp() {
         return 0;
     }
 
+    enum class IslandClickZone { Status, Waveform, MediaButton };
+
+    IslandClickZone HitTestIsland(HWND hwnd, int x, int y)
+    {
+        RECT rc{};
+        GetClientRect(hwnd, &rc);
+        const float width = static_cast<float>(rc.right - rc.left);
+        const float height = static_cast<float>(rc.bottom - rc.top);
+        const float scale = g_settings.sizeScale;
+        const float logicalWidth = std::max(0.0f, width - kRenderPadX * 2.0f) / scale;
+        const float logicalHeight = std::max(0.0f, height - kRenderPadY * 2.0f) / scale;
+        const float ux = (x - width * 0.5f) / scale;
+        const float uy = (y - height * 0.5f) / scale;
+
+        bool musicPlaying = false;
+        {
+            std::lock_guard lock(g_stateMutex);
+            musicPlaying = g_state.media.available && g_state.media.playing;
+        }
+        const float compactWidth = kMusicCompactWidth;
+
+        if (logicalWidth >= 300.0f)
+        {
+            HAnchor horizontalAnchor = HAnchor::Center;
+            VAnchor verticalAnchor = VAnchor::Top;
+            GetConfiguredExpansionAnchors(&horizontalAnchor, &verticalAnchor);
+            const float groupLeft = horizontalAnchor == HAnchor::Left ? -logicalWidth * 0.5f
+                : horizontalAnchor == HAnchor::Right ? logicalWidth * 0.5f - compactWidth
+                : -compactWidth * 0.5f;
+            const float headerCenterY = verticalAnchor == VAnchor::Bottom
+                ? logicalHeight * 0.5f - 18.0f
+                : -logicalHeight * 0.5f + 18.0f;
+            const float waveLeftInGroup = compactWidth - kWaveformOffset;
+            if (musicPlaying && std::abs(uy - headerCenterY) <= 10.0f &&
+                ux - groupLeft >= waveLeftInGroup - 5.0f &&
+                ux - groupLeft <= waveLeftInGroup + kWaveformWidth + 5.0f)
+                return IslandClickZone::Waveform;
+            const float controlsY = verticalAnchor == VAnchor::Bottom
+                ? -logicalHeight * 0.5f + 148.0f
+                : -logicalHeight * 0.5f + 182.0f;
+            if (std::abs(uy - controlsY) < 18.0f &&
+                ((ux > -84.0f && ux < -44.0f) || (ux > -24.0f && ux < 24.0f) ||
+                 (ux > 44.0f && ux < 84.0f)))
+                return IslandClickZone::MediaButton;
+            return IslandClickZone::Status;
+        }
+
+        const float waveLeft = logicalWidth - kWaveformOffset;
+        if (musicPlaying && std::abs(uy) <= 10.0f &&
+            ux + logicalWidth * 0.5f >= waveLeft - 5.0f &&
+            ux + logicalWidth * 0.5f <= waveLeft + kWaveformWidth + 5.0f)
+            return IslandClickZone::Waveform;
+        return IslandClickZone::Status;
+    }
+
     LRESULT CALLBACK OverlayWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
         switch (msg)
@@ -6666,11 +6673,13 @@ void OpenRelevantApp() {
         {
             int xPos = GET_X_LPARAM(lParam);
             int yPos = GET_Y_LPARAM(lParam);
+            const IslandClickZone clickZone = HitTestIsland(hwnd, xPos, yPos);
+            g_pressedClickZone = static_cast<int>(clickZone);
 
             bool mediaActive = false;
             {
                 std::lock_guard lock(g_stateMutex);
-                mediaActive = g_settings.media && g_state.media.available;
+                mediaActive = g_state.media.available;
             }
 
             RECT clientRect;
@@ -6679,7 +6688,7 @@ void OpenRelevantApp() {
             const float width = static_cast<float>(clientRect.right - clientRect.left);
 
             bool hitMediaButton = false;
-            if (mediaActive && height > 60.0f && (g_idleTab % 2) == 0)
+            if (mediaActive && clickZone == IslandClickZone::MediaButton)
             {
                 float totalScale = (GetDpiForWindow(hwnd) / 96.0f) * g_settings.sizeScale;
                 float cx = width / 2.0f;
@@ -6688,7 +6697,7 @@ void OpenRelevantApp() {
                 float unX = (xPos - cx) / totalScale;
                 float unY = (yPos - cy) / totalScale;
 
-                if (unY > 56.0f - 30.0f && unY < 56.0f + 30.0f)
+                if (unY > 58.0f && unY < 86.0f)
                 {
                     int cmd = -1;
                     if (unX > -84.0f && unX < -44.0f)
@@ -6754,6 +6763,7 @@ void OpenRelevantApp() {
             // schedule a single-click action or re-open Action Center.
             if (g_ignoreNextButtonUp.exchange(false))
             {
+                g_pressedClickZone = -1;
                 ReleaseCapture();
                 return 0;
             }
@@ -6774,6 +6784,8 @@ void OpenRelevantApp() {
 
                 if (wasDragging)
                 {
+                    g_pressedClickZone = -1;
+                    g_lastClickZone = -1;
                     Wh_SetIntValue(L"OffsetXOverride", g_settings.offsetX);
                     Wh_SetIntValue(L"OffsetYOverride", g_settings.offsetY);
                     g_layoutDirty = true;
@@ -6784,13 +6796,12 @@ void OpenRelevantApp() {
             int xPos = GET_X_LPARAM(lParam);
             int yPos = GET_Y_LPARAM(lParam);
 
-            // Click-to-expand and "open relevant app" are gone. Clicking the
-            // island now always opens Action Center, unless the click actually
-            // hit a media transport button in the expanded media view.
+            // The status strip opens Action Center. The waveform and unused
+            // areas of the expanded music card toggle the card.
             bool mediaActive = false;
             {
                 std::lock_guard lock(g_stateMutex);
-                mediaActive = g_settings.media && g_state.media.available;
+                mediaActive = g_state.media.available;
             }
 
             RECT clientRect;
@@ -6798,7 +6809,12 @@ void OpenRelevantApp() {
             const float height = static_cast<float>(clientRect.bottom - clientRect.top);
             const float width = static_cast<float>(clientRect.right - clientRect.left);
 
-            if (mediaActive && height > 60.0f && (g_idleTab % 2) == 0)
+            const IslandClickZone clickZone = g_pressedClickZone >= 0
+                ? static_cast<IslandClickZone>(g_pressedClickZone)
+                : HitTestIsland(hwnd, xPos, yPos);
+            g_pressedClickZone = -1;
+            g_lastClickZone = static_cast<int>(clickZone);
+            if (mediaActive && clickZone == IslandClickZone::MediaButton)
             {
                 float totalScale = (GetDpiForWindow(hwnd) / 96.0f) * g_settings.sizeScale;
                 float cx = width / 2.0f;
@@ -6807,7 +6823,7 @@ void OpenRelevantApp() {
                 float unX = (xPos - cx) / totalScale;
                 float unY = (yPos - cy) / totalScale;
 
-                if (unY > 56.0f - 30.0f && unY < 56.0f + 30.0f)
+                if (unY > 58.0f && unY < 86.0f)
                 {
                     int cmd = -1;
                     if (unX > -84.0f && unX < -44.0f)
@@ -6854,6 +6870,17 @@ void OpenRelevantApp() {
                 }
             }
 
+            if (mediaActive && clickZone == IslandClickZone::Waveform)
+            {
+                const bool wasExpanded = g_musicCardExpanded.load() ||
+                    (g_settings.expandOnHover && g_waveHoverExpanded.load());
+                g_musicCardExpanded = !wasExpanded;
+                g_waveHoverExpanded = false;
+                g_waveHoverSuppressed = wasExpanded && g_settings.expandOnHover;
+                g_layoutDirty = true;
+                return 0;
+            }
+
             // Defer opening Action Center by the configured double-click interval
             // so a double-click can be distinguished from a single click. If no
             // second click arrives, WM_TIMER fires the single-click action.
@@ -6887,6 +6914,7 @@ void OpenRelevantApp() {
             return 0;
 
         case WM_LBUTTONDBLCLK:
+        {
             // Cancel the pending single-click Action Center action.
             KillTimer(hwnd, kSingleClickTimerId);
             // Discard any drag state and swallow the trailing button-up.
@@ -6894,38 +6922,20 @@ void OpenRelevantApp() {
             g_isDragging = false;
             g_pressedMediaButton = -1;
             g_ignoreNextButtonUp = true;
-            OpenNotificationCenter();
-            return 0;
-
-        case WM_MOUSEWHEEL:
-        {
-            static ULONGLONG lastScrollTime = 0;
-            ULONGLONG now = GetTickCount64();
-            if (now - lastScrollTime < 150)
-                return 0; // 150ms debounce
-            lastScrollTime = now;
-
-            bool mediaActive = false;
+            const IslandClickZone doubleClickZone = g_lastClickZone >= 0
+                ? static_cast<IslandClickZone>(g_lastClickZone)
+                : HitTestIsland(hwnd, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+            g_pressedClickZone = -1;
+            g_lastClickZone = -1;
+            if (doubleClickZone == IslandClickZone::Status)
             {
-                std::lock_guard lock(g_stateMutex);
-                mediaActive = g_settings.media && g_state.media.available;
+                OpenNotificationCenter();
             }
-            int tabCount = mediaActive ? 2 : 1;
-            int delta = GET_WHEEL_DELTA_WPARAM(wParam);
-            if (delta > 0)
-            {
-                if (g_idleTab > 0)
-                    g_idleTab--;
-            }
-            else if (delta < 0)
-            {
-                if (g_idleTab < tabCount - 1)
-                    g_idleTab++;
-            }
-
-            g_layoutDirty = true;
             return 0;
         }
+
+        case WM_MOUSEWHEEL:
+            return 0;
 
         case WM_RBUTTONUP:
         {
@@ -7111,14 +7121,25 @@ void OpenRelevantApp() {
             POINT cursor = {};
             GetCursorPos(&cursor);
             const bool hover = PtInRect(&windowRect, cursor) != FALSE;
-
+            POINT clientCursor = cursor;
+            ScreenToClient(hwnd, &clientCursor);
+            const bool pointerOnWave = hover &&
+                HitTestIsland(hwnd, clientCursor.x, clientCursor.y) == IslandClickZone::Waveform;
             bool needsRender = false;
-
-            if (!hover && g_clickExpanded.load())
+            bool hoverMusicLatched = g_waveHoverExpanded.load();
+            if (!g_settings.expandOnHover)
+                g_waveHoverSuppressed = false;
+            if (!hover)
             {
-                g_clickExpanded = false;
-                needsRender = true;
+                hoverMusicLatched = false;
+                g_waveHoverSuppressed = false;
+                if (g_musicCardExpanded.exchange(false))
+                    needsRender = true;
             }
+            else if (pointerOnWave && !g_waveHoverSuppressed.load())
+                hoverMusicLatched = true;
+            g_waveHoverExpanded = hoverMusicLatched;
+
             static double lastInteractionTime = NowSeconds();
             bool currentlyHidden = false;
             if (g_settings.autoHideIdleSeconds == -1)
@@ -7130,7 +7151,7 @@ void OpenRelevantApp() {
                 currentlyHidden = (now - lastInteractionTime > g_settings.autoHideIdleSeconds);
             }
 
-            bool isHoverExpanded = g_settings.expandOnHover ? hover : (hover && g_clickExpanded.load());
+            bool isHoverExpanded = g_settings.expandOnHover && hoverMusicLatched;
 
             if (currentlyHidden && !g_settings.unhideOnHover && primary.kind == IslandKind::Idle)
             {
@@ -7152,12 +7173,18 @@ void OpenRelevantApp() {
             }
 
             bool privacyActive = snapshot.system.micActive || snapshot.system.cameraActive;
+            if (!snapshot.media.available)
+            {
+                g_musicCardExpanded = false;
+                g_waveHoverExpanded = false;
+            }
             if (primary.kind == IslandKind::Idle)
             {
-                if (pinned || isHoverExpanded)
+                if ((pinned || isHoverExpanded || g_musicCardExpanded.load()) &&
+                    snapshot.media.available)
                 {
                     primary.width = 380.0f * g_settings.sizeScale;
-                    primary.height = 184.0f * g_settings.sizeScale;
+                    primary.height = 220.0f * g_settings.sizeScale;
                 }
                 else if (isHidden && !privacyActive)
                 {
