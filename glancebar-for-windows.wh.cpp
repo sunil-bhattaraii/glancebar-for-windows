@@ -30,7 +30,7 @@ A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery 
 ![Gamebar](https://raw.githubusercontent.com/sunil-bhattaraii/glancebar-for-windows/refs/heads/main/previews/gamebar.png)
 
 ### Features:
-- The compact status bar shows Wi-Fi, time, and battery information. When media is playing, it also shows a waveform.
+- The compact status bar shows Wi-Fi, time, and battery information. The battery icon displays a lightning bolt while actively charging; a waveform appears when media is playing.
 - Click Wi-Fi, time, or battery to open Action Center. Double-click one of those status areas to open Notification Center. A single click waits for the configured double-click delay; the default is 75 ms.
 - Click the waveform to toggle the expanded media card. The card shows album art, track and artist information, a timeline, and playback controls. The waveform stays in the card header; there is no duplicate waveform beside the track information.
 - The play/pause button updates immediately, then reconciles with the media session's playback state.
@@ -416,6 +416,7 @@ namespace
         bool active = false;
         bool low = false;
         bool charging = false;
+        bool activelyCharging = false;
         int percent = 100;
         DWORD secondsRemaining = BATTERY_LIFE_UNKNOWN;
         double expiresAt = 0.0;
@@ -2629,6 +2630,8 @@ namespace
         }
 
         bool newCharging = (status.ACLineStatus == 1);
+        const bool activelyCharging =
+            status.BatteryFlag != 255 && (status.BatteryFlag & BATTERY_FLAG_CHARGING) != 0;
         int newPercent = status.BatteryLifePercent == 255 ? 100 : status.BatteryLifePercent;
 
         bool triggerAlert = false;
@@ -2654,6 +2657,7 @@ namespace
             }
 
             g_state.battery.charging = newCharging;
+            g_state.battery.activelyCharging = activelyCharging;
             g_state.battery.percent = newPercent;
             g_state.battery.secondsRemaining = status.BatteryLifeTime;
             g_state.battery.low = (!newCharging && newPercent <= 20);
@@ -3736,6 +3740,30 @@ void OpenRelevantApp() {
                 return false;
             }
 
+            hr = d2dFactory_->CreatePathGeometry(&chargingBoltGeometry_);
+            if (FAILED(hr))
+            {
+                return false;
+            }
+            ComPtr<ID2D1GeometrySink> chargingBoltSink;
+            hr = chargingBoltGeometry_->Open(&chargingBoltSink);
+            if (FAILED(hr))
+            {
+                return false;
+            }
+            chargingBoltSink->BeginFigure(D2D1::Point2F(60.3f, -5.6f), D2D1_FIGURE_BEGIN_FILLED);
+            chargingBoltSink->AddLine(D2D1::Point2F(32.3f, 42.4f));
+            chargingBoltSink->AddLine(D2D1::Point2F(54.7f, 42.4f));
+            chargingBoltSink->AddLine(D2D1::Point2F(43.5f, 85.6f));
+            chargingBoltSink->AddLine(D2D1::Point2F(82.7f, 34.0f));
+            chargingBoltSink->AddLine(D2D1::Point2F(58.1f, 34.0f));
+            chargingBoltSink->EndFigure(D2D1_FIGURE_END_CLOSED);
+            hr = chargingBoltSink->Close();
+            if (FAILED(hr))
+            {
+                return false;
+            }
+
             // Rounded caps make the WiFi glyph's arcs look soft and continuous.
             D2D1_STROKE_STYLE_PROPERTIES strokeProps = D2D1::StrokeStyleProperties(
                 D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
@@ -3906,6 +3934,9 @@ void OpenRelevantApp() {
             mutedBrush_.Reset();
             tintBrush_.Reset();
             shadowBrush_.Reset();
+            chargingBatteryBrush_.Reset();
+            chargingBoltBrush_.Reset();
+            chargingBoltGeometry_.Reset();
             target_.Reset();
             textFormat_.Reset();
             smallTextFormat_.Reset();
@@ -4092,6 +4123,14 @@ void OpenRelevantApp() {
             // Cache pill bg color with opacity applied.
             pillBgColor_ = settings.pillBgColor;
             pillBgColor_.a = 1.0f;
+            if (!chargingBatteryBrush_)
+                target_->CreateSolidColorBrush(D2D1::ColorF(1.0f, 1.0f, 1.0f, 1.0f),
+                                               &chargingBatteryBrush_);
+            if (!chargingBoltBrush_)
+                target_->CreateSolidColorBrush(pillBgColor_,
+                                               &chargingBoltBrush_);
+            else
+                chargingBoltBrush_->SetColor(pillBgColor_);
 
             D2D1_COLOR_F tintColor = D2D1::ColorF(0.010f, 0.010f, 0.012f, settings.tintOpacity);
             if (!tintBrush_)
@@ -4348,8 +4387,41 @@ void OpenRelevantApp() {
 
         // Draws a Windows-style battery icon: hollow rounded-rect outline with a
         // small nub on the right and a white fill representing the charge level.
-        void DrawBatteryIcon(D2D1_POINT_2F center, float w, float h, int percent)
+        void DrawBatteryIcon(D2D1_POINT_2F center, float w, float h, int percent,
+                             bool activelyCharging)
         {
+            if (activelyCharging && chargingBatteryBrush_ && chargingBoltBrush_ &&
+                chargingBoltGeometry_)
+            {
+                D2D1_MATRIX_3X2_F oldTransform;
+                target_->GetTransform(&oldTransform);
+                const float scaleY = h / 56.0f;
+                target_->SetTransform(
+                    D2D1::Matrix3x2F::Scale(w / 120.0f, scaleY) *
+                    D2D1::Matrix3x2F::Translation(center.x - w * 0.5f,
+                                                   center.y - h * 0.5f - 12.0f * scaleY) *
+                    oldTransform);
+
+                const float pct = Clamp(percent / 100.0f, 0.0f, 1.0f);
+                target_->DrawRoundedRectangle(
+                    D2D1::RoundedRect(D2D1::RectF(8.0f, 12.0f, 104.0f, 68.0f), 8.0f, 8.0f),
+                    chargingBatteryBrush_.Get(), 5.0f);
+                target_->FillRoundedRectangle(
+                    D2D1::RoundedRect(D2D1::RectF(104.0f, 28.0f, 112.0f, 52.0f), 3.0f, 3.0f),
+                    chargingBatteryBrush_.Get());
+                if (pct > 0.04f)
+                {
+                    target_->FillRoundedRectangle(
+                        D2D1::RoundedRect(
+                            D2D1::RectF(13.0f, 17.0f, 13.0f + 86.0f * pct, 63.0f),
+                            5.0f, 5.0f),
+                        chargingBatteryBrush_.Get());
+                }
+                target_->FillGeometry(chargingBoltGeometry_.Get(), chargingBoltBrush_.Get());
+                target_->SetTransform(oldTransform);
+                return;
+            }
+
             const float nubW = 1.6f;
             const float bodyW = w - nubW;
             D2D1_RECT_F body = D2D1::RectF(center.x - w * 0.5f, center.y - h * 0.5f,
@@ -4659,7 +4731,7 @@ void OpenRelevantApp() {
                 divider.Get());
             const float batteryIconX = timeDivider + 11.0f;
             DrawBatteryIcon(D2D1::Point2F(batteryIconX, cy), 15.0f, 9.0f,
-                            state.battery.percent);
+                            state.battery.percent, state.battery.activelyCharging);
             wchar_t batteryLabel[16] = {};
             swprintf_s(batteryLabel, ARRAYSIZE(batteryLabel), L"%d%%", state.battery.percent);
             const float batteryTextLeft = batteryIconX + 11.0f;
@@ -4766,7 +4838,7 @@ void OpenRelevantApp() {
 
                 // Windows-style battery icon directly next to the percentage text.
                 DrawBatteryIcon(D2D1::Point2F(bIconX, cy), 15.0f * scale, 9.0f * scale,
-                                state.battery.percent);
+                                state.battery.percent, state.battery.activelyCharging);
                 wchar_t batteryLabel[16] = {};
                 swprintf_s(batteryLabel, ARRAYSIZE(batteryLabel), L"%d%%", state.battery.percent);
                 D2D1_RECT_F batRect = D2D1::RectF(bTextLeft, cy - 7.0f * scale,
@@ -6387,6 +6459,9 @@ void OpenRelevantApp() {
         ComPtr<ID2D1SolidColorBrush> mutedBrush_;
         ComPtr<ID2D1SolidColorBrush> tintBrush_;
         ComPtr<ID2D1SolidColorBrush> shadowBrush_;
+        ComPtr<ID2D1SolidColorBrush> chargingBatteryBrush_;
+        ComPtr<ID2D1SolidColorBrush> chargingBoltBrush_;
+        ComPtr<ID2D1PathGeometry> chargingBoltGeometry_;
         ComPtr<ID2D1Bitmap> artBitmap_;
         ComPtr<ID2D1Bitmap> notificationIconBitmap_;
         ComPtr<ID2D1Bitmap> mediaSourceIconBitmap_;
@@ -7522,6 +7597,7 @@ void OpenRelevantApp() {
             static bool prevMuted = false;
             static int prevBat = -1;
             static bool prevCharging = false;
+            static bool prevActivelyCharging = false;
             static int prevProg = -1;
             static bool prevMediaPlaying = false;
             static int64_t prevMediaPositionTicks = -1;
@@ -7543,6 +7619,7 @@ void OpenRelevantApp() {
                 snapshot.system.volumeMuted != prevMuted ||
                 snapshot.battery.percent != prevBat ||
                 snapshot.battery.charging != prevCharging ||
+                snapshot.battery.activelyCharging != prevActivelyCharging ||
                 snapshot.progress.percent != prevProg)
             {
                 needsRender = true;
@@ -7561,6 +7638,7 @@ void OpenRelevantApp() {
                 prevMuted = snapshot.system.volumeMuted;
                 prevBat = snapshot.battery.percent;
                 prevCharging = snapshot.battery.charging;
+                prevActivelyCharging = snapshot.battery.activelyCharging;
                 prevProg = snapshot.progress.percent;
             }
 

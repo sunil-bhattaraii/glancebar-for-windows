@@ -18,7 +18,7 @@ A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery 
 ![tracking pixel](https://readmail.sunil-bhattarai.com.np/p/7ZwL-0Ha)
 
 ### Features:
-- The compact status bar shows Wi-Fi, time, and battery information. When media is playing, it also shows a waveform.
+- The compact status bar shows Wi-Fi, time, and battery information. The battery icon displays a lightning bolt while actively charging; a waveform appears when media is playing.
 - Click Wi-Fi, time, or battery to open Action Center. Double-click one of those status areas to open Notification Center. A single click waits for the configured double-click delay; the default is 75 ms.
 - Click the waveform to toggle the expanded media card. The card shows album art, track and artist information, a timeline, and playback controls. The waveform stays in the card header; there is no duplicate waveform beside the track information.
 - The play/pause button updates immediately, then reconciles with the media session's playback state.
