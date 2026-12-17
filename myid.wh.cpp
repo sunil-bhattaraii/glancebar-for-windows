@@ -55,7 +55,7 @@ The Dynamic Island shows a compact status strip and expands into context-aware e
 - **Wi-Fi, time, or battery click:** Opens the native Windows **Action Center** (`Win+A`); double click opens **Notification Center** (`Win+N`).
 - **Middle click:** Toggles the default audio device mute.
 - **Music card:** Click the waveform to toggle it. The card closes when the pointer leaves it. Media playback buttons keep their usual controls. When `Expand on hover` is enabled, hovering over the waveform shows the card.
-- **Hover transparency:** The pill/card uses 90% opacity while hovered by default. Choose `Default` to keep the configured opacity, or select 80%, 90%, or 100% in Mod Settings.
+- **Hover transparency:** The pill/card fades to 90% opacity while hovered by default. Choose `Default` to keep the configured opacity, or select 80%, 90%, or 100% in Mod Settings. Fade timing follows `Animation speed`.
 - **Right-Click Menu:** Right-click the island to access Theme presets, Transparency settings, and to pin the island open.
 - **Windhawk Settings:** Visit the Mod Settings tab to change the island's Position, Size Scale, Animation Speed, Double-click delay, hover transparency, and toggle specific modules. You can also perfectly align the island using the `Offset X` and `Offset Y` settings, and select exactly which monitor the island should appear on (including a "Follow Mouse" mode).
 - **Notifications:** To use the notification module, you need to add `explorer.exe` to the process inclusion list in the Advanced tab of the mod settings and restart the mod.
@@ -155,7 +155,7 @@ This fork keeps the original experience but changes how clicks are handled and a
     $description: Show the music card when hovering over the music waveform.
   - HoverTransparency: '90'
     $name: Hover transparency
-    $description: Set the pill opacity while hovered. Choose Default to keep its configured opacity.
+    $description: Set the pill opacity while hovered. Choose Default to keep its configured opacity. Fade timing follows Animation speed.
     $options:
       - default: Default (no change)
       - '80': 80%
@@ -3818,12 +3818,9 @@ void OpenRelevantApp() {
 
         bool Render(const SharedState &state, const Settings &settings, const Activity &primary,
                     const std::optional<Activity> &secondary, float width, float height,
-                    float nudge, bool hover, bool pinned, double now)
+                    float nudge, float opacity, bool hover, bool pinned, double now)
         {
             EnsureTextFormats(settings.sizeScale);
-            const float renderOpacity = hover && settings.hoverOpacity > 0
-                                            ? settings.hoverOpacity / 100.0f
-                                            : settings.pillOpacity;
             const int pixelWidth = std::max(1, static_cast<int>(std::ceil(width + kRenderPadX * 2.0f)));
             const int pixelHeight = std::max(1, static_cast<int>(std::ceil(height + kRenderPadY * 2.0f)));
 
@@ -3851,7 +3848,7 @@ void OpenRelevantApp() {
             target_->Clear(D2D1::ColorF(0, 0.0f));
 
             EnsureBrushes(settings, state);
-            settingsOpacity_ = renderOpacity;
+            settingsOpacity_ = opacity;
 
             const float hoverScale = hover || pinned ? 1.025f : 1.0f;
             const float scale = hoverScale;
@@ -3900,7 +3897,7 @@ void OpenRelevantApp() {
 
             BLENDFUNCTION blend = {};
             blend.BlendOp = AC_SRC_OVER;
-            blend.SourceConstantAlpha = static_cast<BYTE>(Clamp(renderOpacity, 0.35f, 1.0f) * 255.0f);
+            blend.SourceConstantAlpha = static_cast<BYTE>(Clamp(opacity, 0.35f, 1.0f) * 255.0f);
             blend.AlphaFormat = AC_SRC_ALPHA;
 
             return UpdateLayeredWindow(hwnd_, nullptr, &dst, &size, memDc_, &src, 0, &blend,
@@ -7032,9 +7029,11 @@ void OpenRelevantApp() {
         SpringValue widthSpring;
         SpringValue heightSpring;
         SpringValue nudgeSpring;
+        SpringValue opacitySpring;
         widthSpring.Reset((g_settings.autoHideIdleSeconds == -1 ? 0.0f : 120.0f) * g_settings.sizeScale);
         heightSpring.Reset((g_settings.autoHideIdleSeconds == -1 ? 0.0f : 36.0f) * g_settings.sizeScale);
         nudgeSpring.Reset(0.0f);
+        opacitySpring.Reset(g_settings.pillOpacity);
 
         IslandKind previousPrimary = IslandKind::Idle;
         auto previousFrame = std::chrono::steady_clock::now();
@@ -7255,6 +7254,9 @@ void OpenRelevantApp() {
             dt = Clamp(dt, 0.001f, 0.050f);
 
             const float speed = g_settings.animationSpeed;
+            opacitySpring.target = hover && g_settings.hoverOpacity > 0
+                                      ? g_settings.hoverOpacity / 100.0f
+                                      : g_settings.pillOpacity;
             float widthStiffness = 280.0f;
             float widthDamping = 24.0f;
             if (targetWidth > widthSpring.value)
@@ -7296,6 +7298,12 @@ void OpenRelevantApp() {
             }
 
             nudgeSpring.Step(dt * speed, 280.0f, 24.0f);
+            opacitySpring.Step(dt * speed, 240.0f, 30.0f);
+            if (opacitySpring.value < 0.35f || opacitySpring.value > 1.0f)
+            {
+                opacitySpring.value = Clamp(opacitySpring.value, 0.35f, 1.0f);
+                opacitySpring.velocity = 0.0f;
+            }
 
             {
                 std::lock_guard lock(g_stateMutex);
@@ -7308,6 +7316,11 @@ void OpenRelevantApp() {
             if (std::abs(widthSpring.velocity) > 0.01f || std::abs(widthSpring.target - widthSpring.value) > 0.01f ||
                 std::abs(heightSpring.velocity) > 0.01f || std::abs(heightSpring.target - heightSpring.value) > 0.01f ||
                 std::abs(nudgeSpring.velocity) > 0.01f || std::abs(nudgeSpring.target - nudgeSpring.value) > 0.01f)
+            {
+                needsRender = true;
+            }
+            if (std::abs(opacitySpring.velocity) > 0.01f ||
+                std::abs(opacitySpring.target - opacitySpring.value) > 0.01f)
             {
                 needsRender = true;
             }
@@ -7418,6 +7431,7 @@ void OpenRelevantApp() {
             {
                 renderer.Render(snapshot, g_settings, primary, secondary,
                                 widthSpring.value, heightSpring.value, nudgeSpring.value,
+                                opacitySpring.value,
                                 hover, pinned, now);
             }
 
