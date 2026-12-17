@@ -3837,8 +3837,10 @@ void OpenRelevantApp() {
 
         bool Render(const SharedState &state, const Settings &settings, const Activity &primary,
                     const std::optional<Activity> &secondary, float width, float height,
-                    float nudge, float opacity, bool hover, bool pinned, double now)
+                    float nudge, float opacity, bool hover, bool pinned,
+                    const std::array<float, 3> &mediaButtonHoverProgress, double now)
         {
+            mediaButtonHoverProgress_ = mediaButtonHoverProgress;
             EnsureTextFormats(settings.sizeScale);
             const int pixelWidth = std::max(1, static_cast<int>(std::ceil(width + kRenderPadX * 2.0f)));
             const int pixelHeight = std::max(1, static_cast<int>(std::ceil(height + kRenderPadY * 2.0f)));
@@ -5531,7 +5533,7 @@ void OpenRelevantApp() {
         {
             int buttonCmd = (kind == 0) ? 0 : ((kind == 1 || kind == 2) ? 1 : 2);
             bool isPressed = (g_pressedMediaButton.load() == buttonCmd);
-            bool isHovered = (g_hoveredMediaButton.load() == buttonCmd);
+            const float hoverProgress = Clamp(mediaButtonHoverProgress_[buttonCmd], 0.0f, 1.0f);
 
             if (isPressed)
             {
@@ -5539,13 +5541,24 @@ void OpenRelevantApp() {
             }
 
             ComPtr<ID2D1SolidColorBrush> bg;
-            const float bgOpacity = primary
-                                        ? (isPressed ? 0.16f : isHovered ? 0.20f : 0.080f)
-                                        : (isPressed ? 0.10f : isHovered ? 0.14f : 0.040f);
+            const float normalBgOpacity = primary ? 0.080f : 0.040f;
+            const float hoverBgOpacity = primary ? 0.20f : 0.14f;
+            const float pressedBgOpacity = primary ? 0.16f : 0.10f;
+            const float bgOpacity = isPressed
+                                        ? pressedBgOpacity
+                                        : normalBgOpacity +
+                                              (hoverBgOpacity - normalBgOpacity) * hoverProgress;
             target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, bgOpacity), &bg);
             target_->FillEllipse(D2D1::Ellipse(center, radius, radius), bg.Get());
-            accentBrush_->SetOpacity(primary ? (isPressed || isHovered ? 1.0f : 0.88f)
-                                             : (isPressed ? 0.80f : isHovered ? 0.88f : 0.62f));
+            const float normalGlyphOpacity = primary ? 0.88f : 0.62f;
+            const float hoverGlyphOpacity = primary ? 1.0f : 0.88f;
+            const float pressedGlyphOpacity = primary ? 1.0f : 0.80f;
+            const float glyphOpacity = isPressed
+                                           ? pressedGlyphOpacity
+                                           : normalGlyphOpacity +
+                                                 (hoverGlyphOpacity - normalGlyphOpacity) *
+                                                     hoverProgress;
+            accentBrush_->SetOpacity(glyphOpacity);
 
             if (kind == 1)
             { // pause
@@ -6409,6 +6422,7 @@ void OpenRelevantApp() {
         uint64_t mediaSourceIconGeneration_ = 0;
         uint64_t clipboardIconGeneration_ = 0;
         float settingsOpacity_ = 0.96f;
+        std::array<float, 3> mediaButtonHoverProgress_{};
         D2D1_COLOR_F pillBgColor_ = D2D1::ColorF(0.051f, 0.051f, 0.059f, 1.0f);
     };
 
@@ -7050,10 +7064,16 @@ void OpenRelevantApp() {
         SpringValue heightSpring;
         SpringValue nudgeSpring;
         SpringValue opacitySpring;
+        std::array<SpringValue, 3> mediaButtonHoverSprings;
+        std::array<float, 3> mediaButtonHoverProgress{};
         widthSpring.Reset((g_settings.autoHideIdleSeconds == -1 ? 0.0f : 120.0f) * g_settings.sizeScale);
         heightSpring.Reset((g_settings.autoHideIdleSeconds == -1 ? 0.0f : 36.0f) * g_settings.sizeScale);
         nudgeSpring.Reset(0.0f);
         opacitySpring.Reset(g_settings.pillOpacity);
+        for (auto &spring : mediaButtonHoverSprings)
+        {
+            spring.Reset(0.0f);
+        }
 
         IslandKind previousPrimary = IslandKind::Idle;
         auto previousFrame = std::chrono::steady_clock::now();
@@ -7305,6 +7325,24 @@ void OpenRelevantApp() {
             opacitySpring.target = hover && g_settings.hoverOpacity > 0
                                       ? g_settings.hoverOpacity / 100.0f
                                       : g_settings.pillOpacity;
+            for (size_t i = 0; i < mediaButtonHoverSprings.size(); ++i)
+            {
+                SpringValue &spring = mediaButtonHoverSprings[i];
+                spring.target = hoveredMediaButton == static_cast<int>(i) ? 1.0f : 0.0f;
+                spring.Step(dt * speed, 240.0f, 30.0f);
+                if (spring.value < 0.0f || spring.value > 1.0f)
+                {
+                    spring.value = Clamp(spring.value, 0.0f, 1.0f);
+                    spring.velocity = 0.0f;
+                }
+
+                mediaButtonHoverProgress[i] = spring.value;
+                if (std::abs(spring.velocity) > 0.01f ||
+                    std::abs(spring.target - spring.value) > 0.01f)
+                {
+                    needsRender = true;
+                }
+            }
             float widthStiffness = 280.0f;
             float widthDamping = 24.0f;
             if (targetWidth > widthSpring.value)
@@ -7480,7 +7518,7 @@ void OpenRelevantApp() {
                 renderer.Render(snapshot, g_settings, primary, secondary,
                                 widthSpring.value, heightSpring.value, nudgeSpring.value,
                                 opacitySpring.value,
-                                hover, pinned, now);
+                                hover, pinned, mediaButtonHoverProgress, now);
             }
 
             WaitForSingleObject(g_stopEvent, 16);
