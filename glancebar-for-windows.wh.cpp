@@ -47,7 +47,7 @@ A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery 
 
 ## Other features
 
-- Volume updates show a speaker, level bar, and value in a same-height pill that widens slightly toward the screen center. Battery updates stay at the compact pill size; notifications use a smaller app-icon-and-text card.
+- Volume updates show a speaker, level bar, and value in a same-height pill that widens slightly toward the screen center. Battery updates stay compact, with green charging, red low-battery, and neutral unplugged outlines. Notifications use a smaller app-icon-and-text card.
 - Other activity cards can show clipboard changes, progress, Caps Lock, and device changes.
 - Optional features include a game overlay with FPS and system metrics, a weather dashboard, and microphone/camera activity indicators.
 - To receive Windows notifications, add `explorer.exe` to the process inclusion list in the mod's Advanced settings and restart the mod.
@@ -412,6 +412,14 @@ namespace
         double expiresAt = 0.0;
     };
 
+    enum class BatteryEventKind
+    {
+        None,
+        Charging,
+        Low,
+        Unplugged,
+    };
+
     struct BatterySnapshot
     {
         bool active = false;
@@ -419,6 +427,7 @@ namespace
         bool charging = false;
         bool activelyCharging = false;
         int percent = 100;
+        BatteryEventKind eventKind = BatteryEventKind::None;
         double expiresAt = 0.0;
     };
 
@@ -2634,6 +2643,7 @@ namespace
         int newPercent = status.BatteryLifePercent == 255 ? 100 : status.BatteryLifePercent;
 
         bool triggerAlert = false;
+        BatteryEventKind eventKind = BatteryEventKind::None;
 
         {
             std::lock_guard lock(g_stateMutex);
@@ -2648,11 +2658,13 @@ namespace
             if (g_state.battery.charging != newCharging)
             {
                 triggerAlert = true;
+                eventKind = newCharging ? BatteryEventKind::Charging : BatteryEventKind::Unplugged;
             }
 
             if (!newCharging && newPercent < g_state.battery.percent && (newPercent == 20 || newPercent == 10))
             {
                 triggerAlert = true;
+                eventKind = BatteryEventKind::Low;
             }
 
             g_state.battery.charging = newCharging;
@@ -2663,6 +2675,7 @@ namespace
             if (triggerAlert)
             {
                 g_state.battery.active = true;
+                g_state.battery.eventKind = eventKind;
                 g_state.battery.expiresAt = NowSeconds() + 4.0;
             }
         }
@@ -3927,6 +3940,7 @@ void OpenRelevantApp() {
             clipboardIconBitmap_.Reset();
             accentBrush_.Reset();
             redBrush_.Reset();
+            batteryChargingBrush_.Reset();
             textBrush_.Reset();
             mutedBrush_.Reset();
             tintBrush_.Reset();
@@ -4101,6 +4115,9 @@ void OpenRelevantApp() {
 
             if (!redBrush_)
                 target_->CreateSolidColorBrush(D2D1::ColorF(1.0f, 0.27f, 0.27f, 1.0f), &redBrush_);
+            if (!batteryChargingBrush_)
+                target_->CreateSolidColorBrush(D2D1::ColorF(0.19f, 0.83f, 0.38f, 1.0f),
+                                               &batteryChargingBrush_);
 
             // Use user-configured text colors.
             D2D1_COLOR_F primary = settings.textPrimaryColor;
@@ -4165,10 +4182,39 @@ void OpenRelevantApp() {
 
             if (activity.kind == IslandKind::BatteryLow)
             {
-                const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(now * 2.0 * 3.14159265 * 2.1));
-                redBrush_->SetOpacity(0.45f + 0.45f * pulse);
-                target_->DrawRoundedRectangle(pill, redBrush_.Get(), 2.0f);
-                redBrush_->SetOpacity(1.0f);
+                switch (state.battery.eventKind)
+                {
+                case BatteryEventKind::Charging:
+                    if (batteryChargingBrush_)
+                    {
+                        batteryChargingBrush_->SetOpacity(0.90f);
+                        target_->DrawRoundedRectangle(pill, batteryChargingBrush_.Get(), 1.8f);
+                        batteryChargingBrush_->SetOpacity(1.0f);
+                    }
+                    else
+                    {
+                        mutedBrush_->SetOpacity(0.82f);
+                        target_->DrawRoundedRectangle(pill, mutedBrush_.Get(), 1.3f);
+                        mutedBrush_->SetOpacity(1.0f);
+                    }
+                    break;
+                case BatteryEventKind::Low:
+                {
+                    const float pulse =
+                        0.5f + 0.5f * std::sin(static_cast<float>(now * 2.0 * 3.14159265 * 2.1));
+                    redBrush_->SetOpacity(0.45f + 0.45f * pulse);
+                    target_->DrawRoundedRectangle(pill, redBrush_.Get(), 2.0f);
+                    redBrush_->SetOpacity(1.0f);
+                    break;
+                }
+                case BatteryEventKind::Unplugged:
+                case BatteryEventKind::None:
+                default:
+                    mutedBrush_->SetOpacity(0.82f);
+                    target_->DrawRoundedRectangle(pill, mutedBrush_.Get(), 1.3f);
+                    mutedBrush_->SetOpacity(1.0f);
+                    break;
+                }
             }
             else
             {
@@ -6356,6 +6402,7 @@ void OpenRelevantApp() {
         ComPtr<IDWriteTextFormat> iconFormat_;
         ComPtr<ID2D1SolidColorBrush> accentBrush_;
         ComPtr<ID2D1SolidColorBrush> redBrush_;
+        ComPtr<ID2D1SolidColorBrush> batteryChargingBrush_;
         ComPtr<ID2D1SolidColorBrush> textBrush_;
         ComPtr<ID2D1SolidColorBrush> mutedBrush_;
         ComPtr<ID2D1SolidColorBrush> tintBrush_;
@@ -7462,7 +7509,9 @@ void OpenRelevantApp() {
             }
 
             // Animated activities that require continuous rendering
-            if (primary.kind == IslandKind::Media || primary.kind == IslandKind::BatteryLow ||
+            if (primary.kind == IslandKind::Media ||
+                (primary.kind == IslandKind::BatteryLow &&
+                 snapshot.battery.eventKind == BatteryEventKind::Low) ||
                 primary.kind == IslandKind::Clipboard || primary.kind == IslandKind::Notification ||
                 (primary.kind == IslandKind::Idle && snapshot.media.available && snapshot.media.playing))
             {
