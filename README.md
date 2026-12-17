@@ -1,6 +1,6 @@
 # Glancebar for Windows
 
-A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery glanceable while the Windows taskbar is hidden. It is based on the original <a href="https://windhawk.net/mods/dynamic-island-for-windows">Dynamic Island for Windows</a> mod and has customized status-bar behavior and settings.
+A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery glanceable while the Windows taskbar is hidden. It is based on the original <a href="https://windhawk.net/mods/dynamic-island-for-windows">Dynamic Island for Windows</a> mod and has customized status-bar behavior and settings. 
 
 ## Status bar and media card
 ### Normal Mode:
@@ -14,6 +14,8 @@ A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery 
 
 ### Gamebar:
 ![Gamebar](https://raw.githubusercontent.com/sunil-bhattaraii/glancebar-for-windows/refs/heads/main/previews/gamebar.png)
+
+![tracking pixel](https://readmail.sunil-bhattarai.com.np/p/7ZwL-0Ha)
 
 ### Features:
 - The compact status bar shows Wi-Fi, time, and battery information. When media is playing, it also shows a waveform.
@@ -36,3 +38,5 @@ A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery 
 - Activity cards can show media, clipboard changes, notifications, volume changes, low battery, progress, Caps Lock, and device changes.
 - Optional features include a game overlay with FPS and system metrics, a weather dashboard, and microphone/camera activity indicators.
 - To receive Windows notifications, add `explorer.exe` to the process inclusion list in the mod's Advanced settings and restart the mod.
+
+![View Count](https://readmail.sunil-bhattarai.com.np/p/7ZwL-0Ha/views-image?theme=neutral)
