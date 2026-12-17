@@ -55,8 +55,9 @@ The Dynamic Island shows a compact status strip and expands into context-aware e
 - **Wi-Fi, time, or battery click:** Opens the native Windows **Action Center** (`Win+A`); double click opens **Notification Center** (`Win+N`).
 - **Middle click:** Toggles the default audio device mute.
 - **Music card:** Click the waveform to toggle it. The card closes when the pointer leaves it. Media playback buttons keep their usual controls. When `Expand on hover` is enabled, hovering over the waveform shows the card.
+- **Hover transparency:** The pill/card uses 90% opacity while hovered by default. Choose `Default` to keep the configured opacity, or select 80%, 90%, or 100% in Mod Settings.
 - **Right-Click Menu:** Right-click the island to access Theme presets, Transparency settings, and to pin the island open.
-- **Windhawk Settings:** Visit the Mod Settings tab to change the island's Position, Size Scale, Animation Speed, Double-click delay, and toggle specific modules. You can also perfectly align the island using the `Offset X` and `Offset Y` settings, and select exactly which monitor the island should appear on (including a "Follow Mouse" mode).
+- **Windhawk Settings:** Visit the Mod Settings tab to change the island's Position, Size Scale, Animation Speed, Double-click delay, hover transparency, and toggle specific modules. You can also perfectly align the island using the `Offset X` and `Offset Y` settings, and select exactly which monitor the island should appear on (including a "Follow Mouse" mode).
 - **Notifications:** To use the notification module, you need to add `explorer.exe` to the process inclusion list in the Advanced tab of the mod settings and restart the mod.
 
 ---
@@ -152,6 +153,14 @@ This fork keeps the original experience but changes how clicks are handled and a
   - ExpandOnHover: false
     $name: Expand on hover
     $description: Show the music card when hovering over the music waveform.
+  - HoverTransparency: '90'
+    $name: Hover transparency
+    $description: Set the pill opacity while hovered. Choose Default to keep its configured opacity.
+    $options:
+      - default: Default (no change)
+      - '80': 80%
+      - '90': 90%
+      - '100': 100%
   - DoubleClickDelay: '75'
     $name: Double-click delay (ms)
     $description: How long to wait for a second click before treating a click as a single click. Default is 75 ms.
@@ -384,6 +393,7 @@ namespace
         bool unhideOnHover = true;
         bool alwaysOnTop = true;
         bool expandOnHover = true;
+        int hoverOpacity = 90;
         int doubleClickDelay = 75;
         bool autoDpiScale = true;
         bool w11Style = false;
@@ -796,6 +806,18 @@ namespace
         next.alwaysOnTop = Wh_GetIntSetting(L"Appearance.AlwaysOnTop") != 0;
         const int localExpandOnHover = Wh_GetIntValue(L"ExpandOnHoverOverride", -1);
         next.expandOnHover = localExpandOnHover >= 0 ? (localExpandOnHover != 0) : (Wh_GetIntSetting(L"Appearance.ExpandOnHover") != 0);
+        const std::wstring hoverTransparency = GetStringSettingCopy(L"Appearance.HoverTransparency");
+        if (EqualsNoCase(hoverTransparency, L"default"))
+        {
+            next.hoverOpacity = 0;
+        }
+        else
+        {
+            const int opacity = _wtoi(hoverTransparency.c_str());
+            next.hoverOpacity = opacity == 80 || opacity == 90 || opacity == 100
+                                    ? opacity
+                                    : 90;
+        }
         const std::wstring dblDelay = GetStringSettingCopy(L"Appearance.DoubleClickDelay");
         next.doubleClickDelay = dblDelay.empty() ? 75 : _wtoi(dblDelay.c_str());
         if (next.doubleClickDelay < 25 || next.doubleClickDelay > 2000)
@@ -3799,6 +3821,9 @@ void OpenRelevantApp() {
                     float nudge, bool hover, bool pinned, double now)
         {
             EnsureTextFormats(settings.sizeScale);
+            const float renderOpacity = hover && settings.hoverOpacity > 0
+                                            ? settings.hoverOpacity / 100.0f
+                                            : settings.pillOpacity;
             const int pixelWidth = std::max(1, static_cast<int>(std::ceil(width + kRenderPadX * 2.0f)));
             const int pixelHeight = std::max(1, static_cast<int>(std::ceil(height + kRenderPadY * 2.0f)));
 
@@ -3826,7 +3851,7 @@ void OpenRelevantApp() {
             target_->Clear(D2D1::ColorF(0, 0.0f));
 
             EnsureBrushes(settings, state);
-            settingsOpacity_ = settings.pillOpacity;
+            settingsOpacity_ = renderOpacity;
 
             const float hoverScale = hover || pinned ? 1.025f : 1.0f;
             const float scale = hoverScale;
@@ -3875,7 +3900,7 @@ void OpenRelevantApp() {
 
             BLENDFUNCTION blend = {};
             blend.BlendOp = AC_SRC_OVER;
-            blend.SourceConstantAlpha = static_cast<BYTE>(Clamp(settings.pillOpacity, 0.35f, 1.0f) * 255.0f);
+            blend.SourceConstantAlpha = static_cast<BYTE>(Clamp(renderOpacity, 0.35f, 1.0f) * 255.0f);
             blend.AlphaFormat = AC_SRC_ALPHA;
 
             return UpdateLayeredWindow(hwnd_, nullptr, &dst, &size, memDc_, &src, 0, &blend,
