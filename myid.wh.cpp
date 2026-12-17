@@ -21,6 +21,7 @@ A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery 
 - The compact status bar shows Wi-Fi, time, and battery information. When media is playing, it also shows a waveform.
 - Click Wi-Fi, time, or battery to open Action Center. Double-click one of those status areas to open Notification Center. A single click waits for the configured double-click delay; the default is 75 ms.
 - Click the waveform to toggle the expanded media card. The card shows album art, track and artist information, a timeline, and playback controls. The waveform stays in the card header; there is no duplicate waveform beside the track information.
+- The play/pause button updates immediately, then reconciles with the media session's playback state.
 - `Auto-close media card on mouse out` is enabled by default. When disabled, the card stays open after it expands, until the waveform is clicked to toggle it. `Expand on hover` is optional, off by default, and works independently of the auto-close setting.
 - Middle-click the island to mute or unmute the default audio device.
 
@@ -279,6 +280,7 @@ namespace
     constexpr float kWaveformWidth = 32.0f;
     constexpr float kWaveformRightPadding = 8.0f;
     constexpr float kWaveformOffset = kWaveformWidth + kWaveformRightPadding;
+    constexpr ULONGLONG kOptimisticPlaybackTimeoutMs = 3000;
 
     enum class IslandKind
     {
@@ -540,6 +542,10 @@ namespace
     Settings g_settings;
     std::mutex g_stateMutex;
     SharedState g_state;
+    int g_optimisticPlaybackState = -1;
+    ULONGLONG g_optimisticPlaybackDeadline = 0;
+    int64_t g_optimisticPlaybackPositionTicks = 0;
+    ULONGLONG g_optimisticPlaybackPositionUpdatedTicks = 0;
     std::atomic<uint64_t> g_artGenerationCounter = 0;
 
     HWND g_hwnd = nullptr;
@@ -1958,8 +1964,7 @@ namespace
 
             {
                 std::lock_guard lock(g_stateMutex);
-                const bool wasDifferent =
-                    next.playing != g_state.media.playing ||
+                const bool trackChanged =
                     next.title != g_state.media.title ||
                     next.artist != g_state.media.artist;
 
@@ -1978,7 +1983,7 @@ namespace
                 }
 
                 g_state.media = std::move(next);
-                if (wasDifferent && g_state.media.available)
+                if (trackChanged && g_state.media.available)
                 {
                     TriggerNudge();
                 }
@@ -6844,6 +6849,47 @@ void OpenRelevantApp() {
 
                     if (cmd != -1)
                     {
+                        if (cmd == 1)
+                        {
+                            bool playing = false;
+                            int64_t positionTicks = 0;
+                            int64_t endTicks = 0;
+                            ULONGLONG positionUpdatedTicks = 0;
+                            {
+                                std::lock_guard lock(g_stateMutex);
+                                playing = g_state.media.playing;
+                                positionTicks = g_state.media.positionTicks;
+                                endTicks = g_state.media.endTicks;
+                                positionUpdatedTicks =
+                                    static_cast<ULONGLONG>(g_state.media.lastUpdatedTicks);
+                            }
+                            if (g_optimisticPlaybackState >= 0)
+                            {
+                                playing = g_optimisticPlaybackState != 0;
+                                positionTicks = g_optimisticPlaybackPositionTicks;
+                                positionUpdatedTicks =
+                                    g_optimisticPlaybackPositionUpdatedTicks;
+                            }
+
+                            const ULONGLONG clickTicks = GetTickCount64();
+                            if (playing && positionUpdatedTicks > 0 &&
+                                clickTicks > positionUpdatedTicks)
+                            {
+                                positionTicks += static_cast<int64_t>(
+                                    (clickTicks - positionUpdatedTicks) * 10000);
+                            }
+                            positionTicks = std::max<int64_t>(0, positionTicks);
+                            if (endTicks > 0)
+                                positionTicks = std::min(positionTicks, endTicks);
+
+                            g_optimisticPlaybackState = playing ? 0 : 1;
+                            g_optimisticPlaybackDeadline =
+                                clickTicks + kOptimisticPlaybackTimeoutMs;
+                            g_optimisticPlaybackPositionTicks = positionTicks;
+                            g_optimisticPlaybackPositionUpdatedTicks = clickTicks;
+                            g_layoutDirty = true;
+                        }
+
                         std::thread([cmd]()
                                     {
                                 winrt::init_apartment(winrt::apartment_type::multi_threaded);
@@ -7124,6 +7170,27 @@ void OpenRelevantApp() {
                 }
             }
 
+            bool optimisticPlaybackChanged = false;
+            if (g_optimisticPlaybackState >= 0)
+            {
+                const bool optimisticPlaying = g_optimisticPlaybackState != 0;
+                if (!snapshot.media.available ||
+                    snapshot.media.playing == optimisticPlaying ||
+                    GetTickCount64() >= g_optimisticPlaybackDeadline)
+                {
+                    optimisticPlaybackChanged =
+                        !snapshot.media.available || snapshot.media.playing != optimisticPlaying;
+                    g_optimisticPlaybackState = -1;
+                }
+                else
+                {
+                    snapshot.media.playing = optimisticPlaying;
+                    snapshot.media.positionTicks = g_optimisticPlaybackPositionTicks;
+                    snapshot.media.lastUpdatedTicks = static_cast<int64_t>(
+                        g_optimisticPlaybackPositionUpdatedTicks);
+                }
+            }
+
             const std::vector<IslandKind> kinds = ChooseActivities(snapshot, g_settings, now);
             Activity primary = ActivityForKind(kinds[0], g_settings, snapshot);
             std::optional<Activity> secondary;
@@ -7153,7 +7220,7 @@ void OpenRelevantApp() {
                                                     ? HitTestIsland(hwnd, clientCursor.x, clientCursor.y)
                                                     : IslandClickZone::None;
             const bool pointerOnWave = pointerZone == IslandClickZone::Waveform;
-            bool needsRender = false;
+            bool needsRender = optimisticPlaybackChanged;
             int hoveredMediaButton = -1;
             if (hover && primary.kind == IslandKind::Idle && snapshot.media.available &&
                 pointerZone == IslandClickZone::MediaButton)
@@ -7443,11 +7510,17 @@ void OpenRelevantApp() {
             static int prevBat = -1;
             static bool prevCharging = false;
             static int prevProg = -1;
+            static bool prevMediaPlaying = false;
+            static int64_t prevMediaPositionTicks = -1;
+            static int64_t prevMediaEndTicks = -1;
             static std::wstring prevMediaTitle;
 
             if (snapshot.media.artGeneration != prevArtGen ||
                 snapshot.media.sourceIconGeneration != prevSrcIconGen ||
                 snapshot.media.title != prevMediaTitle ||
+                snapshot.media.playing != prevMediaPlaying ||
+                snapshot.media.positionTicks != prevMediaPositionTicks ||
+                snapshot.media.endTicks != prevMediaEndTicks ||
                 snapshot.notification.icon.generation != prevNotifIconGen ||
                 snapshot.clipboard.appIcon.generation != prevClipIconGen ||
                 snapshot.system.cpuPercent != prevCpu ||
@@ -7463,6 +7536,9 @@ void OpenRelevantApp() {
                 prevArtGen = snapshot.media.artGeneration;
                 prevSrcIconGen = snapshot.media.sourceIconGeneration;
                 prevMediaTitle = snapshot.media.title;
+                prevMediaPlaying = snapshot.media.playing;
+                prevMediaPositionTicks = snapshot.media.positionTicks;
+                prevMediaEndTicks = snapshot.media.endTicks;
                 prevNotifIconGen = snapshot.notification.icon.generation;
                 prevClipIconGen = snapshot.clipboard.appIcon.generation;
                 prevCpu = snapshot.system.cpuPercent;

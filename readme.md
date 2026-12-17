@@ -7,6 +7,7 @@ A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery 
 - The compact status bar shows Wi-Fi, time, and battery information. When media is playing, it also shows a waveform.
 - Click Wi-Fi, time, or battery to open Action Center. Double-click one of those status areas to open Notification Center. A single click waits for the configured double-click delay; the default is 75 ms.
 - Click the waveform to toggle the expanded media card. The card shows album art, track and artist information, a timeline, and playback controls. The waveform stays in the card header; there is no duplicate waveform beside the track information.
+- The play/pause button updates immediately, then reconciles with the media session's playback state.
 - `Auto-close media card on mouse out` is enabled by default. When disabled, the card stays open after it expands, until the waveform is clicked to toggle it. `Expand on hover` is optional, off by default, and works independently of the auto-close setting.
 - Middle-click the island to mute or unmute the default audio device.
 
