@@ -5387,15 +5387,8 @@ void OpenRelevantApp() {
                         shiftX = 16.0f;
                     }
 
-                    const float waveW = 32.0f;
-                    const float waveH = 20.0f;
-                    D2D1_RECT_F waveRect = D2D1::RectF(rect.right - 24.0f - shiftX - waveW,
-                                                       rect.top + 20.0f + (artSize - waveH) * 0.5f,
-                                                       rect.right - 24.0f - shiftX,
-                                                       rect.top + 20.0f + (artSize + waveH) * 0.5f);
-
                     const float textLeft = artRect.right + 18.0f;
-                    const float textRight = waveRect.left - 16.0f;
+                    const float textRight = rect.right - 24.0f - shiftX;
 
                     // Title — bold, prominent.
                     D2D1_RECT_F titleRect = D2D1::RectF(textLeft, rect.top + 34.0f, textRight, rect.top + 54.0f);
@@ -5408,19 +5401,6 @@ void OpenRelevantApp() {
                     DrawMarqueeText(state.media.artist.empty() ? L"" : state.media.artist,
                                     artistRect, smallTextFormat_.Get(), mutedBrush_.Get(), now, 30.0f);
                     mutedBrush_->SetOpacity(0.50f);
-
-                    if (state.media.playing)
-                    {
-                        DrawWaveform(state, waveRect);
-                    }
-                    else
-                    {
-                        mutedBrush_->SetOpacity(0.5f);
-                        for (int i = 0; i < 4; ++i)
-                        {
-                            target_->FillEllipse(D2D1::Ellipse(D2D1::Point2F(waveRect.left + i * 4.0f + 2.0f, (waveRect.top + waveRect.bottom) * 0.5f), 1.2f, 1.2f), mutedBrush_.Get());
-                        }
-                    }
 
                     // Timeline (Scrubber)
                     const float scrubberY = rect.top + 114.0f;
