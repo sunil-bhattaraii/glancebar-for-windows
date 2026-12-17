@@ -6538,7 +6538,7 @@ void OpenRelevantApp() {
         return 0;
     }
 
-    enum class IslandClickZone { Status, Waveform, MediaButton };
+    enum class IslandClickZone { None, Status, Waveform, MediaButton };
 
     IslandClickZone HitTestIsland(HWND hwnd, int x, int y)
     {
@@ -6553,9 +6553,11 @@ void OpenRelevantApp() {
         const float uy = (y - height * 0.5f) / scale;
 
         bool musicPlaying = false;
+        bool showWifi = false;
         {
             std::lock_guard lock(g_stateMutex);
             musicPlaying = g_state.media.available && g_state.media.playing;
+            showWifi = g_state.system.wifiSignalPercent >= 0;
         }
         const float compactWidth = kMusicCompactWidth;
 
@@ -6582,7 +6584,13 @@ void OpenRelevantApp() {
                 ((ux > -84.0f && ux < -44.0f) || (ux > -24.0f && ux < 24.0f) ||
                  (ux > 44.0f && ux < 84.0f)))
                 return IslandClickZone::MediaButton;
-            return IslandClickZone::Status;
+            const float statusLeftInGroup = showWifi ? 14.0f : 45.5f;
+            const float statusRightInGroup = waveLeftInGroup - 3.0f;
+            if (std::abs(uy - headerCenterY) <= 12.0f &&
+                ux - groupLeft >= statusLeftInGroup &&
+                ux - groupLeft <= statusRightInGroup)
+                return IslandClickZone::Status;
+            return IslandClickZone::None;
         }
 
         const float waveLeft = logicalWidth - kWaveformOffset;
@@ -6804,8 +6812,7 @@ void OpenRelevantApp() {
             int xPos = GET_X_LPARAM(lParam);
             int yPos = GET_Y_LPARAM(lParam);
 
-            // The status strip opens Action Center. The waveform and unused
-            // areas of the expanded music card toggle the card.
+            // The status strip opens Action Center; card background clicks are ignored.
             bool mediaActive = false;
             {
                 std::lock_guard lock(g_stateMutex);
@@ -6889,6 +6896,11 @@ void OpenRelevantApp() {
                 return 0;
             }
 
+            if (clickZone == IslandClickZone::None)
+            {
+                return 0;
+            }
+
             // Defer opening Action Center by the configured double-click interval
             // so a double-click can be distinguished from a single click. If no
             // second click arrives, WM_TIMER fires the single-click action.
@@ -6930,9 +6942,13 @@ void OpenRelevantApp() {
             g_isDragging = false;
             g_pressedMediaButton = -1;
             g_ignoreNextButtonUp = true;
-            const IslandClickZone doubleClickZone = g_lastClickZone >= 0
-                ? static_cast<IslandClickZone>(g_lastClickZone)
-                : HitTestIsland(hwnd, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+            const IslandClickZone currentClickZone =
+                HitTestIsland(hwnd, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+            const IslandClickZone doubleClickZone = g_lastClickZone < 0
+                ? currentClickZone
+                : g_lastClickZone == static_cast<int>(currentClickZone)
+                    ? currentClickZone
+                    : IslandClickZone::None;
             g_pressedClickZone = -1;
             g_lastClickZone = -1;
             if (doubleClickZone == IslandClickZone::Status)
