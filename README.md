@@ -35,7 +35,8 @@ A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery 
 
 ## Other features
 
-- Activity cards can show media, clipboard changes, notifications, volume changes, low battery, progress, Caps Lock, and device changes.
+- Volume updates show a speaker, level bar, and value in a same-height pill that widens slightly toward the screen center. Battery updates stay at the compact pill size; notifications use a smaller app-icon-and-text card.
+- Other activity cards can show clipboard changes, progress, Caps Lock, and device changes.
 - Optional features include a game overlay with FPS and system metrics, a weather dashboard, and microphone/camera activity indicators.
 - To receive Windows notifications, add `explorer.exe` to the process inclusion list in the mod's Advanced settings and restart the mod.
 

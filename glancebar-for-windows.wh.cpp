@@ -47,7 +47,8 @@ A native Windhawk overlay designed to keep the clock, Wi-Fi signal, and battery 
 
 ## Other features
 
-- Activity cards can show media, clipboard changes, notifications, volume changes, low battery, progress, Caps Lock, and device changes.
+- Volume updates show a speaker, level bar, and value in a same-height pill that widens slightly toward the screen center. Battery updates stay at the compact pill size; notifications use a smaller app-icon-and-text card.
+- Other activity cards can show clipboard changes, progress, Caps Lock, and device changes.
 - Optional features include a game overlay with FPS and system metrics, a weather dashboard, and microphone/camera activity indicators.
 - To receive Windows notifications, add `explorer.exe` to the process inclusion list in the mod's Advanced settings and restart the mod.
 */
@@ -418,7 +419,6 @@ namespace
         bool charging = false;
         bool activelyCharging = false;
         int percent = 100;
-        DWORD secondsRemaining = BATTERY_LIFE_UNKNOWN;
         double expiresAt = 0.0;
     };
 
@@ -443,7 +443,6 @@ namespace
         bool active = false;
         int percent = 0;
         bool muted = false;
-        std::wstring deviceName;
         double expiresAt = 0.0;
     };
 
@@ -2659,7 +2658,6 @@ namespace
             g_state.battery.charging = newCharging;
             g_state.battery.activelyCharging = activelyCharging;
             g_state.battery.percent = newPercent;
-            g_state.battery.secondsRemaining = status.BatteryLifeTime;
             g_state.battery.low = (!newCharging && newPercent <= 20);
 
             if (triggerAlert)
@@ -2930,7 +2928,7 @@ namespace
         std::lock_guard lock(g_stateMutex);
         const bool volumeChanged =
             g_volumeInitialized &&
-            (std::abs(next.volumePercent - g_state.system.volumePercent) >= 2 ||
+            (next.volumePercent != g_state.system.volumePercent ||
              next.volumeMuted != g_state.system.volumeMuted);
         g_state.system = next;
         g_state.muted = next.volumeMuted;
@@ -2939,7 +2937,6 @@ namespace
             g_state.volume.active = true;
             g_state.volume.percent = next.volumePercent;
             g_state.volume.muted = next.volumeMuted;
-            g_state.volume.deviceName = L"System audio";
             g_state.volume.expiresAt = NowSeconds() + 1.8;
             TriggerNudge();
         }
@@ -5987,18 +5984,13 @@ void OpenRelevantApp() {
             if (rect.bottom - rect.top < 48.0f || rect.right - rect.left < 120.0f)
                 return;
             const double now = NowSeconds();
-            const float ttl = 4.0f;
-            const float remaining = Clamp(static_cast<float>(state.notification.expiresAt - now), 0.0f, ttl);
-            const float progress = remaining / ttl;
 
             const float cy = (rect.top + rect.bottom) * 0.5f;
-            // Apple DI: app icon is a large iOS-style rounded square.
             const float iconSz = (rect.bottom - rect.top) - 16.0f;
             D2D1_RECT_F badge = D2D1::RectF(rect.left + 14, cy - iconSz * 0.5f,
                                             rect.left + 14 + iconSz, cy + iconSz * 0.5f);
-            const float br = iconSz * 0.35f; // Softer iOS superellipse-like squircle.
+            const float br = iconSz * 0.35f;
 
-            // Icon background plate.
             ComPtr<ID2D1SolidColorBrush> plateBrush;
             target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.12f), &plateBrush);
             target_->FillRoundedRectangle(D2D1::RoundedRect(badge, br, br), plateBrush.Get());
@@ -6007,20 +5999,6 @@ void OpenRelevantApp() {
             {
                 DrawRoundedBitmapPixels(state.notification.icon, badge, br,
                                         notificationIconBitmap_, notificationIconGeneration_, 1.0f);
-
-                // Draw a red dot (badge) at the top-right of the app icon
-                ComPtr<ID2D1SolidColorBrush> badgeColor;
-                target_->CreateSolidColorBrush(D2D1::ColorF(1.0f, 0.23f, 0.18f, 1.0f), &badgeColor);
-
-                const float dotR = iconSz * 0.13f;
-                const float dotX = badge.right - dotR * 0.5f;
-                const float dotY = badge.top + dotR * 0.5f;
-
-                target_->FillEllipse(D2D1::Ellipse(D2D1::Point2F(dotX, dotY), dotR, dotR), badgeColor.Get());
-
-                ComPtr<ID2D1SolidColorBrush> badgeBorder;
-                target_->CreateSolidColorBrush(D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.95f), &badgeBorder);
-                target_->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(dotX, dotY), dotR, dotR), badgeBorder.Get(), 0.9f);
             }
             else
             {
@@ -6044,35 +6022,17 @@ void OpenRelevantApp() {
                             titleRect, textFormat_.Get(), textBrush_.Get(), now, 28.0f);
             textBrush_->SetOpacity(0.90f);
 
-            // Thicker, softer progress bar at bottom.
-            D2D1_RECT_F track = D2D1::RectF(tx, rect.bottom - 7, rect.right - 14, rect.bottom - 3);
-            ComPtr<ID2D1SolidColorBrush> trackBrush;
-            target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.08f), &trackBrush);
-            target_->FillRoundedRectangle(D2D1::RoundedRect(track, 2, 2), trackBrush.Get());
-            D2D1_RECT_F fill = D2D1::RectF(track.left, track.top,
-                                           track.left + (track.right - track.left) * progress, track.bottom);
-            accentBrush_->SetOpacity(0.75f);
-            target_->FillRoundedRectangle(D2D1::RoundedRect(fill, 2, 2), accentBrush_.Get());
-            accentBrush_->SetOpacity(1.0f);
             mutedBrush_->SetOpacity(0.50f);
         }
 
         void DrawVolume(const SharedState &state, D2D1_RECT_F rect)
         {
-            if (rect.bottom - rect.top < 24.0f || rect.right - rect.left < 140.0f)
-                return;
-            const bool muted = state.volume.muted || state.volume.percent == 0;
             const float cy = (rect.top + rect.bottom) * 0.5f;
-            const float badgeSz = (rect.bottom - rect.top) - 16.0f;
-            D2D1_RECT_F badge = D2D1::RectF(rect.left + 14, cy - badgeSz * 0.5f,
-                                            rect.left + 14 + badgeSz, cy + badgeSz * 0.5f);
-            const float br = badgeSz * 0.35f; // Softer squircle corners
+            const bool muted = state.volume.muted || state.volume.percent == 0;
+            D2D1_RECT_F iconRect = D2D1::RectF(rect.left + 12.0f, cy - 12.0f,
+                                               rect.left + 38.0f, cy + 12.0f);
 
-            ComPtr<ID2D1SolidColorBrush> badgeBg;
-            target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.12f), &badgeBg);
-            target_->FillRoundedRectangle(D2D1::RoundedRect(badge, br, br), badgeBg.Get());
-
-            const wchar_t *glyph = muted ? L"\uE74F" : L"\uE993"; // Mute and Volume2 from Segoe Fluent Icons
+            const wchar_t *glyph = muted ? L"\uE74F" : L"\uE993";
             textBrush_->SetOpacity(0.95f);
 
             if (iconFormat_)
@@ -6080,21 +6040,30 @@ void OpenRelevantApp() {
                 iconFormat_->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
                 iconFormat_->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
 
-                target_->DrawTextW(glyph, static_cast<UINT32>(wcslen(glyph)), iconFormat_.Get(), badge,
+                target_->DrawTextW(glyph, static_cast<UINT32>(wcslen(glyph)), iconFormat_.Get(), iconRect,
                                    textBrush_.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
 
                 iconFormat_->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
                 iconFormat_->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
             }
 
-            const float tx = badge.right + 14;
-            D2D1_RECT_F labelRect = D2D1::RectF(tx, cy - 22, rect.right - 58, cy - 6);
-            mutedBrush_->SetOpacity(0.50f);
-            const std::wstring deviceLabel =
-                state.volume.deviceName.empty() ? std::wstring(L"Volume") : state.volume.deviceName;
-            target_->DrawTextW(deviceLabel.c_str(), static_cast<UINT32>(deviceLabel.size()),
-                               smallTextFormat_.Get(), labelRect, mutedBrush_.Get(),
-                               D2D1_DRAW_TEXT_OPTIONS_CLIP);
+            const float trackLeft = rect.left + 54.0f;
+            const float trackRight = rect.right - 66.0f;
+            D2D1_RECT_F track = D2D1::RectF(trackLeft, cy - 2.0f, trackRight, cy + 2.0f);
+            ComPtr<ID2D1SolidColorBrush> trackBrush;
+            target_->CreateSolidColorBrush(D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.42f), &trackBrush);
+            target_->FillRoundedRectangle(D2D1::RoundedRect(track, 2.0f, 2.0f), trackBrush.Get());
+
+            const float percent = Clamp(state.volume.percent / 100.0f, 0.0f, 1.0f);
+            if (percent > 0.0f)
+            {
+                D2D1_RECT_F fill = D2D1::RectF(track.left, track.top,
+                                               track.left + (track.right - track.left) * percent,
+                                               track.bottom);
+                accentBrush_->SetOpacity(muted ? 0.35f : 0.95f);
+                target_->FillRoundedRectangle(D2D1::RoundedRect(fill, 2.0f, 2.0f), accentBrush_.Get());
+                accentBrush_->SetOpacity(1.0f);
+            }
 
             wchar_t value[16] = {};
             if (muted)
@@ -6103,25 +6072,17 @@ void OpenRelevantApp() {
             }
             else
             {
-                swprintf_s(value, L"%d%%", state.volume.percent);
+                swprintf_s(value, ARRAYSIZE(value), L"%d", state.volume.percent);
             }
-            D2D1_RECT_F valueRect = D2D1::RectF(rect.right - 58, cy - 22, rect.right - 14, cy - 6);
-            target_->DrawTextW(value, static_cast<UINT32>(wcslen(value)), smallTextFormat_.Get(),
-                               valueRect, textBrush_.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+            textFormat_->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING);
+            textFormat_->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+            target_->DrawTextW(value, static_cast<UINT32>(wcslen(value)), textFormat_.Get(),
+                               D2D1::RectF(rect.right - 56.0f, cy - 12.0f,
+                                           rect.right - 14.0f, cy + 12.0f),
+                               textBrush_.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+            textFormat_->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+            textFormat_->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
             textBrush_->SetOpacity(0.90f);
-
-            D2D1_RECT_F track = D2D1::RectF(tx, cy + 2, rect.right - 14, cy + 6);
-            ComPtr<ID2D1SolidColorBrush> trackBrush;
-            target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.08f), &trackBrush);
-            target_->FillRoundedRectangle(D2D1::RoundedRect(track, 2, 2), trackBrush.Get());
-            const float pct = Clamp(state.volume.percent / 100.0f, 0.0f, 1.0f);
-            D2D1_RECT_F fill = D2D1::RectF(track.left, track.top,
-                                           track.left + (track.right - track.left) * pct,
-                                           track.bottom);
-            accentBrush_->SetOpacity(muted ? 0.24f : 0.85f);
-            target_->FillRoundedRectangle(D2D1::RoundedRect(fill, 2, 2), accentBrush_.Get());
-            accentBrush_->SetOpacity(1.0f);
-            mutedBrush_->SetOpacity(0.58f);
         }
 
         void DrawCapsLock(const SharedState &state, D2D1_RECT_F rect)
@@ -6317,79 +6278,19 @@ void OpenRelevantApp() {
 
         void DrawBattery(const SharedState &state, D2D1_RECT_F rect)
         {
-            if (rect.bottom - rect.top < 24.0f || rect.right - rect.left < 140.0f)
-                return;
+            const float cx = (rect.left + rect.right) * 0.5f;
             const float cy = (rect.top + rect.bottom) * 0.5f;
-            const float badgeSz = (rect.bottom - rect.top) - 16.0f;
-            D2D1_RECT_F badge = D2D1::RectF(rect.left + 14, cy - badgeSz * 0.5f,
-                                            rect.left + 14 + badgeSz, cy + badgeSz * 0.5f);
-            const float br = badgeSz * 0.35f;
+            DrawBatteryIcon(D2D1::Point2F(cx - 29.0f, cy), 24.0f, 14.0f,
+                            state.battery.percent, state.battery.activelyCharging);
 
-            ComPtr<ID2D1SolidColorBrush> badgeBg;
-            target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.12f), &badgeBg);
-            target_->FillRoundedRectangle(D2D1::RoundedRect(badge, br, br), badgeBg.Get());
-
-            // Draw battery vector icon
-            const float bx = badge.left + badgeSz * 0.25f;
-            const float by = cy - badgeSz * 0.22f;
-            const float bw = badgeSz * 0.45f;
-            const float bh = badgeSz * 0.44f;
-            D2D1_RECT_F batRect = D2D1::RectF(bx, by, bx + bw, by + bh);
-
-            ComPtr<ID2D1SolidColorBrush> batBorder;
-            target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.85f), &batBorder);
-            target_->DrawRoundedRectangle(D2D1::RoundedRect(batRect, 2, 2), batBorder.Get(), 1.5f);
-
-            // Battery Terminal (Nub)
-            D2D1_RECT_F nubRect = D2D1::RectF(batRect.right, cy - 3, batRect.right + 2.5f, cy + 3);
-            target_->FillRectangle(nubRect, batBorder.Get());
-
-            // Battery Fill
-            const float pct = Clamp(state.battery.percent / 100.0f, 0.0f, 1.0f);
-            D2D1_RECT_F fillRect = D2D1::RectF(batRect.left + 2, batRect.top + 2,
-                                               batRect.left + 2 + (bw - 4) * pct, batRect.bottom - 2);
-
-            ComPtr<ID2D1SolidColorBrush> batFill;
-            if (state.battery.low)
-            {
-                target_->CreateSolidColorBrush(D2D1::ColorF(1.0f, 0.23f, 0.18f, 1.0f), &batFill); // Red
-            }
-            else if (state.battery.charging)
-            {
-                target_->CreateSolidColorBrush(D2D1::ColorF(0.19f, 0.83f, 0.38f, 1.0f), &batFill); // Green
-            }
-            else
-            {
-                target_->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 0.95f), &batFill); // White
-            }
-            target_->FillRoundedRectangle(D2D1::RoundedRect(fillRect, 1, 1), batFill.Get());
-
-            // Text Labels
-            const float tx = badge.right + 14;
-            D2D1_RECT_F labelRect = D2D1::RectF(tx, cy - 22, rect.right - 14, cy - 6);
-            mutedBrush_->SetOpacity(0.50f);
-            std::wstring label = state.battery.charging ? L"Power Connected" : L"Battery Alert";
-            target_->DrawTextW(label.c_str(), static_cast<UINT32>(label.size()),
-                               smallTextFormat_.Get(), labelRect, mutedBrush_.Get(),
-                               D2D1_DRAW_TEXT_OPTIONS_CLIP);
-
-            wchar_t value[128] = {};
-            if (state.battery.secondsRemaining != BATTERY_LIFE_UNKNOWN && !state.battery.charging)
-            {
-                const DWORD minutes = state.battery.secondsRemaining / 60;
-                swprintf_s(value, ARRAYSIZE(value), L"%d%% \u2022 %luh %02lum left",
-                           state.battery.percent, minutes / 60, minutes % 60);
-            }
-            else
-            {
-                swprintf_s(value, ARRAYSIZE(value), L"%d%%", state.battery.percent);
-            }
-
-            D2D1_RECT_F valueRect = D2D1::RectF(tx, cy - 4, rect.right - 14, cy + 17);
-            textBrush_->SetOpacity(0.95f);
-            target_->DrawTextW(value, static_cast<UINT32>(wcslen(value)), textFormat_.Get(),
-                               valueRect, textBrush_.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
-            textBrush_->SetOpacity(0.90f);
+            wchar_t value[16] = {};
+            swprintf_s(value, ARRAYSIZE(value), L"%d%%", state.battery.percent);
+            ID2D1SolidColorBrush *valueBrush = state.battery.low ? redBrush_.Get() : textBrush_.Get();
+            valueBrush->SetOpacity(0.95f);
+            target_->DrawTextW(value, static_cast<UINT32>(wcslen(value)), clockFormat_.Get(),
+                               D2D1::RectF(cx - 9.0f, cy - 14.0f, cx + 43.0f, cy + 14.0f),
+                               valueBrush, D2D1_DRAW_TEXT_OPTIONS_CLIP);
+            valueBrush->SetOpacity(1.0f);
         }
 
         void DrawProgress(const SharedState &state, D2D1_RECT_F rect)
@@ -6495,16 +6396,18 @@ void OpenRelevantApp() {
             activity.height = 56.0f;
             break;
         case IslandKind::Notification:
-            activity.width = 360.0f;
-            activity.height = 58.0f;
+            activity.width = 320.0f;
+            activity.height = 52.0f;
             break;
         case IslandKind::Volume:
-            activity.width = 300.0f;
-            activity.height = 54.0f;
+            activity.width = 220.0f;
+            activity.height = 36.0f;
             break;
         case IslandKind::BatteryLow:
-            activity.width = 290.0f;
-            activity.height = 52.0f;
+            activity.width = state.media.available && state.media.playing
+                                 ? kMusicCompactWidth
+                                 : 170.0f;
+            activity.height = 36.0f;
             break;
         case IslandKind::CapsLock:
             activity.width = 180.0f;
