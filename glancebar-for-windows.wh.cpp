@@ -6743,7 +6743,7 @@ void OpenRelevantApp() {
             bool hitMediaButton = false;
             if (mediaActive && clickZone == IslandClickZone::MediaButton)
             {
-                float totalScale = (GetDpiForWindow(hwnd) / 96.0f) * g_settings.sizeScale;
+                const float totalScale = g_settings.sizeScale;
                 float cx = width / 2.0f;
                 float cy = height / 2.0f;
 
@@ -6770,7 +6770,7 @@ void OpenRelevantApp() {
                 }
             }
 
-            if (!hitMediaButton)
+            if (!hitMediaButton && clickZone != IslandClickZone::MediaButton)
             {
                 // Not a media control — this may be the start of a drag.
                 g_dragCandidate = true;
@@ -6868,7 +6868,7 @@ void OpenRelevantApp() {
             g_lastClickZone = static_cast<int>(clickZone);
             if (mediaActive && clickZone == IslandClickZone::MediaButton)
             {
-                float totalScale = (GetDpiForWindow(hwnd) / 96.0f) * g_settings.sizeScale;
+                const float totalScale = g_settings.sizeScale;
                 float cx = width / 2.0f;
                 float cy = height / 2.0f;
 
@@ -6961,6 +6961,11 @@ void OpenRelevantApp() {
                         return 0;
                     }
                 }
+            }
+
+            if (mediaActive && clickZone == IslandClickZone::MediaButton)
+            {
+                return 0;
             }
 
             if (mediaActive && clickZone == IslandClickZone::Waveform)
